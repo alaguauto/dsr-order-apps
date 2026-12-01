@@ -13516,15 +13516,29 @@
     if (m < 0 || m > 11) return yyyymm;
     return names[m] + " " + y;
   }
+  // Floor added 1 Dec 2026 ("from Oct only data is filling so remove old
+  // dates showing there") - LiveSrepSummary only has real pushed data
+  // from Oct 2026 onward (the panel itself only shipped 4 Nov 2026), so
+  // Jan-Sep 2026 in this dropdown were always empty/zero rows anyway.
+  // Nothing in the underlying sheets is touched - this only trims which
+  // months the dropdown OFFERS; picking this floor month (or any month
+  // at/after it) still reads real data exactly as before. The loop still
+  // walks back from the current month same as before, it just stops
+  // once it reaches a key older than the floor, so the list naturally
+  // grows month by month (Jan 2027 will show Jan 2027 down to Oct 2026,
+  // 4 months, then 5 the month after, etc.) rather than needing a fixed
+  // count maintained by hand.
+  var SREP_EARLIEST_MONTH_KEY_ = "202610";
   function populateSrepMonthSelect_() {
     var sel = document.getElementById("srepMonthSelect");
     if (!sel || sel.options.length) return; // already populated once this session
     var d = new Date();
     var opts = "";
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 36; i++) {
       var y = d.getFullYear(), m = d.getMonth() + 1 - i;
       while (m <= 0) { m += 12; y -= 1; }
       var key = "" + y + String(m).padStart(2, "0");
+      if (key < SREP_EARLIEST_MONTH_KEY_) break;
       opts += '<option value="' + key + '">' + srepMonthLabel_(key) + (i === 0 ? " (current)" : "") + '</option>';
     }
     sel.innerHTML = opts;
@@ -13545,7 +13559,7 @@
         var terrEl = document.getElementById("srepPlanTerritory");
         if (terrEl) terrEl.textContent = (data.monthLabel || month) + " · Plan is editable per row below";
         var footEl = document.getElementById("srepPlanFooterNote");
-        if (footEl) footEl.textContent = "Sales(Ltr)/Collection(₹) are live from Tally. A row's Plan starts from its DSR app's own target the first time (shown as \"(default)\") - edit a field and it saves automatically, then becomes that row's Plan for this month going forward.";
+        if (footEl) footEl.textContent = "Sales(Ltr)/Collection(₹) are live from Tally. A row's Plan starts from its DSR app's own target the first time (shown as \"(default)\") - edit a field and it saves automatically, then becomes that row's Plan for this month going forward. The small \"DSR app: ...\" line under a Plan field is that DSR's dealer-wise target total for this month (from Dealer Targets) - copy it into Plan yourself if you want Plan to match it.";
       })
       .catch(function () { bodyEl.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);">Could not reach the server.</td></tr>'; });
   }
@@ -13578,12 +13592,28 @@
       var r = rows[i];
       var planLtrVal = (r.planSalesLtr === null || r.planSalesLtr === undefined) ? "" : r.planSalesLtr;
       var planRsVal = (r.planCollectionRs === null || r.planCollectionRs === undefined) ? "" : r.planCollectionRs;
+      // "DSR App Target" reference, added 1 Dec 2026 ("set target to show
+      // by dsr app target near as dsr plan and i will copy this same in
+      // the column my plan near") - a read-only hint under each row's
+      // editable Plan input, showing the sum of that DSR's own
+      // dealer-level targets already entered in DealerTargets for the
+      // selected month (handleSrepSummaryGet_'s new dsrAppTargetSalesLtr/
+      // dsrAppTargetCollectionRs fields - null for Pioneer/VARI/Aarav,
+      // which have no DSR app/DealerTargets rows at all). Purely a visual
+      // reference for the owner to read and type into the Plan field
+      // himself - it never writes the Plan input or changes the
+      // Plan/Pending math, which still runs only off whatever the owner
+      // has actually saved (or the old SREP_DEFAULT_PLAN_ default).
+      var dsrAppLtrHint = (r.dsrAppTargetSalesLtr === null || r.dsrAppTargetSalesLtr === undefined) ? "" :
+        '<div style="font-size:9px;color:var(--ink-muted);margin-top:2px;white-space:nowrap;">DSR app: ' + mfNum_(r.dsrAppTargetSalesLtr) + '</div>';
+      var dsrAppRsHint = (r.dsrAppTargetCollectionRs === null || r.dsrAppTargetCollectionRs === undefined) ? "" :
+        '<div style="font-size:9px;color:var(--ink-muted);margin-top:2px;white-space:nowrap;">DSR app: ' + mfMoney_(r.dsrAppTargetCollectionRs) + '</div>';
       html += '<tr data-row-label="' + mfEscapeHtml_(r.label) + '">' +
         '<td>' + mfEscapeHtml_(r.label) + (r.isDefaultPlan ? ' <span style="font-size:9.5px;color:var(--ink-muted);">(default)</span>' : '') + '</td>' +
-        '<td><input type="number" class="srep-plan-ltr-input" value="' + planLtrVal + '" style="width:66px;box-sizing:border-box;padding:4px 6px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-align:right;"></td>' +
+        '<td><input type="number" class="srep-plan-ltr-input" value="' + planLtrVal + '" style="width:66px;box-sizing:border-box;padding:4px 6px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-align:right;">' + dsrAppLtrHint + '</td>' +
         '<td class="mf-num">' + mfNum_(r.salesLtr) + '</td>' +
         srepPendingCell_(r.pendingSalesLtr, true) +
-        '<td><input type="number" class="srep-plan-rs-input" value="' + planRsVal + '" style="width:92px;box-sizing:border-box;padding:4px 6px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-align:right;"></td>' +
+        '<td><input type="number" class="srep-plan-rs-input" value="' + planRsVal + '" style="width:92px;box-sizing:border-box;padding:4px 6px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-align:right;">' + dsrAppRsHint + '</td>' +
         '<td class="mf-num mf-money">' + mfMoney_(r.collectionRs) + '</td>' +
         srepPendingCell_(r.pendingCollectionRs, false) +
         '</tr>';
@@ -13743,7 +13773,46 @@
 
     if (!rows.length) { bodyEl.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--ink-muted);">No dealers match this filter.</td></tr>'; return; }
 
-    var html = "";
+    // Total row - added 1 Dec 2026 ("make the total DSR wise while I
+    // pickup"). Sums across whatever `rows` ends up being after the DSR/
+    // Beat Day/District filters above - so picking a DSR in the dropdown
+    // shows that DSR's totals, picking nothing (All) shows the grand
+    // total across every dealer currently listed (same filtered set the
+    // table itself renders, never a separate fetch). Null/not-set cells
+    // count as 0 in the sum (a dealer with no target yet isn't excluded,
+    // same "0, not missing" convention the rest of this table already
+    // uses for Sales Actual/Collection Actual). Balance totals are
+    // computed as totalTarget - totalActual (not a sum of each row's own
+    // Balance) so a mix of set/unset rows still nets out correctly -
+    // same Target - Actual convention as every row's own Balance cell
+    // above.
+    var totalOutstanding = 0, totalCollectable = 0, totalSalesTarget = 0, totalSalesActual = 0, totalCollPlan = 0, totalCollActual = 0;
+    for (var ti = 0; ti < rows.length; ti++) {
+      var td = rows[ti];
+      totalOutstanding += Number(td.overallOutstandingRs) || 0;
+      totalCollectable += Number(td.collectableRs) || 0;
+      totalSalesTarget += Number(td.salesTargetLtr) || 0;
+      totalSalesActual += Number(td.salesLtr) || 0;
+      totalCollPlan += Number(td.collectionPlanRs) || 0;
+      totalCollActual += Number(td.collectionRs) || 0;
+    }
+    var totalSalesBalance = totalSalesTarget - totalSalesActual;
+    var totalCollBalance = totalCollPlan - totalCollActual;
+    var totalLabel = dsrFilter ? mfEscapeHtml_(dsrFilter) : "All " + rows.length + " dealers shown";
+    var totalRowHtml = '<tr class="mf-total-row" style="font-weight:700;background:var(--panel-soft,rgba(127,127,127,.08));">' +
+      '<td colspan="4">TOTAL — ' + totalLabel + ' (' + rows.length + ' dealer' + (rows.length === 1 ? '' : 's') + ')</td>' +
+      '<td class="mf-num mf-money">' + mfMoney_(totalOutstanding) + '</td>' +
+      '<td class="mf-num">' + mfMoney_(totalCollectable) + '</td>' +
+      '<td class="mf-num">' + mfNum_(totalSalesTarget) + '</td>' +
+      '<td class="mf-num">' + mfNum_(totalSalesActual) + '</td>' +
+      '<td class="mf-num' + (totalSalesBalance > 0 ? ' mf-warn' : ' mf-good') + '">' + (totalSalesBalance <= 0 ? '+' + mfNum_(Math.abs(totalSalesBalance)) : mfNum_(totalSalesBalance)) + '</td>' +
+      '<td class="mf-num">' + mfMoney_(totalCollPlan) + '</td>' +
+      '<td class="mf-num mf-money">' + mfMoney_(totalCollActual) + '</td>' +
+      '<td class="mf-num' + (totalCollBalance > 0 ? ' mf-warn' : ' mf-good') + '">' + (totalCollBalance <= 0 ? '+' + mfMoney_(Math.abs(totalCollBalance)) : mfMoney_(totalCollBalance)) + '</td>' +
+      '<td></td>' +
+      '</tr>';
+
+    var html = totalRowHtml;
     for (var i = 0; i < rows.length; i++) {
       var d = rows[i];
       // Balance formula fixed 10 Oct 2026 - owner: "collection and sales
