@@ -3979,6 +3979,17 @@
   // those two targets are not applied anywhere in this file (they explain
   // the gap between the 7 DSRs below summing to 29300 Ltr and the owner's
   // stated Sales Target TOTAL of 32000: 29300 + 1200 + 1500 = 32000).
+  //
+  // IMPORTANT, 1 Dec 2026: this array's own .target/.collectionTarget
+  // fields are NO LONGER what the "Day-wise Sales & Collection" panel's
+  // Target row shows - that row now reads live from the S.REP - Sales &
+  // Collection Plan panel's own owner-entered Plan instead (see
+  // daywiseMonthlyTargets_() further down), so it also now includes a
+  // "Vacant" figure that has no card of its own here. These DSRS[]
+  // fields are kept only for the homescreen "Combined" strip's own
+  // Target/Balance (and the per-DSR cards' own Target line) - edit the
+  // S.REP panel's Plan for a DSR, not this array, if you only want the
+  // Day-wise Target to change.
   var DSRS = [
     { name: "Prabha",     dsrName: "PETRONAS THENI AREA (PRABHA)",         territory: "Theni Area",        appTodayLtr: 0, appMonthLtr: 0, todayLtr: 0, monthLtr: null, target: 4300, collectionTarget: 1004558, todayCollected: 0, monthCollected: null, lastMonthSameDateLtr: null, lastMonthFullLtr: null, lastMonthSameDate: null, lastMonthFull: null, avg6moLtr: null, avg6moRs: null, avg6moCollectedRs: null },
     { name: "Arun",       dsrName: "PETRONAS DINDIGUL AREA (ARUN)",        territory: "Dindigul Area",     appTodayLtr: 0, appMonthLtr: 0, todayLtr: 0, monthLtr: null, target: 4000, collectionTarget: 1671027,  todayCollected: 0, monthCollected: null, lastMonthSameDateLtr: null, lastMonthFullLtr: null, lastMonthSameDate: null, lastMonthFull: null, avg6moLtr: null, avg6moRs: null, avg6moCollectedRs: null },
@@ -17078,21 +17089,62 @@
     return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  // Sum of DSRS[].target (Sales Ltr) / .collectionTarget (Collection Rs) -
-  // the SAME live, company-wide monthly target figures the "Combined"
-  // strip's own Target/Balance already uses (see DSRS array's own comment
-  // near the top of this file). These are always "this month's" targets -
-  // there's no historical record of a past month's target anywhere in
-  // this system, so the Target row shows the same number regardless of
-  // which month is being viewed (same limitation "Combined"'s own Target
-  // already has for a past month).
-  function daywiseMonthlyTargets_() {
-    var salesTarget = 0, collectionTarget = 0;
-    DSRS.forEach(function (d) {
-      salesTarget += Number(d.target) || 0;
-      collectionTarget += Number(d.collectionTarget) || 0;
-    });
-    return { salesTarget: salesTarget, collectionTarget: collectionTarget };
+  // Target source changed 1 Dec 2026 ("take the target from S.REP -
+  // Sales & Collection Plan i have entered not auto coming from dsr
+  // app"): this row used to sum the hardcoded DSRS[].target/
+  // .collectionTarget constants below (which only change when someone
+  // edits this file by hand). It now sums the S.REP panel's own Plan
+  // figures instead - whatever the owner has actually typed/saved there
+  // (or, for a row he's never touched, that row's DSR-app default) - for
+  // the same 7 DSR rows DSRS[] always covered, PLUS the new "Vacant" row
+  // (added same day, see SREP_ROW_LABELS_ in Code.gs) - Pioneer/VARI/
+  // Aarav stay excluded, same as before ("IF VARI AND PIONEER WE DONT
+  // FOLLOW HERE LEAVE IT").
+  //
+  // S.REP's own month key is the 6-digit "yyyyMM" form, this table's is
+  // dashed "yyyy-MM" - DAYWISE_SREP_TARGETS_ is cached by the DASHED form
+  // this table already uses everywhere else. Fetching is async (a plain
+  // GET, same endpoint the S.REP panel itself calls), so the first call
+  // for a given month returns {salesTarget: null, collectionTarget:
+  // null} (rendered as "—", BAL TO DO left blank) and kicks off the
+  // fetch in the background; renderDaywiseSalesCollection_() is called
+  // again once it resolves so the real numbers replace the dashes
+  // without the owner having to do anything.
+  var DAYWISE_SREP_TARGET_LABELS_ = ["AAA", "Anandh", "Arun", "Ajith", "Madhu", "Nagaraj", "Prabha", "Vacant"];
+  var DAYWISE_SREP_TARGETS_ = {}; // {"yyyy-MM": {salesTarget, collectionTarget}}
+  var DAYWISE_SREP_TARGETS_FETCHING_ = {}; // {"yyyy-MM": true} - de-dupes in-flight fetches
+  function fetchDaywiseSrepTargets_(monthKeyDashed) {
+    if (DAYWISE_SREP_TARGETS_FETCHING_[monthKeyDashed] || typeof ORDERS_API_URL !== "string") return;
+    DAYWISE_SREP_TARGETS_FETCHING_[monthKeyDashed] = true;
+    var yyyymm = monthKeyDashed.slice(0, 4) + monthKeyDashed.slice(5, 7);
+    fetch(ORDERS_API_URL + "?type=srepSummary&month=" + encodeURIComponent(yyyymm) + "&_ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        delete DAYWISE_SREP_TARGETS_FETCHING_[monthKeyDashed];
+        if (!data || !data.ok || !data.rows) return;
+        var salesTarget = 0, collectionTarget = 0;
+        data.rows.forEach(function (r) {
+          if (DAYWISE_SREP_TARGET_LABELS_.indexOf(r.label) === -1) return;
+          salesTarget += Number(r.planSalesLtr) || 0;
+          collectionTarget += Number(r.planCollectionRs) || 0;
+        });
+        DAYWISE_SREP_TARGETS_[monthKeyDashed] = { salesTarget: salesTarget, collectionTarget: collectionTarget };
+        // Only re-render if the Report month picker is still sitting on
+        // the same month this fetch was for - the owner may have
+        // switched months while this was in flight, and that other
+        // month's own render (or its own in-flight fetch) owns the
+        // screen now; this cached entry is still kept for next time.
+        var dwSelNow = document.getElementById('reportMonthSelect');
+        var stillOnThisMonth = (dwSelNow && dwSelNow.value ? dwSelNow.value : currentMonthKey_()) === monthKeyDashed;
+        if (stillOnThisMonth) renderDaywiseSalesCollection_(monthKeyDashed);
+      })
+      .catch(function () { delete DAYWISE_SREP_TARGETS_FETCHING_[monthKeyDashed]; });
+  }
+  function daywiseMonthlyTargets_(monthKeyDashed) {
+    var cached = DAYWISE_SREP_TARGETS_[monthKeyDashed];
+    if (cached) return cached;
+    fetchDaywiseSrepTargets_(monthKeyDashed);
+    return { salesTarget: null, collectionTarget: null };
   }
 
   // {"yyyy-MM-dd": total} -> {day: total}, one calendar month only - same
@@ -17159,15 +17211,20 @@
     }
     var avgSales = totalSales / rowCount;
     var avgColl = totalColl / rowCount;
-    var targets = daywiseMonthlyTargets_();
+    var targets = daywiseMonthlyTargets_(monthKey);
     // "BAL TO DO" = Target - Total-so-far, same literal formula as the
     // owner's own Excel sheet (shown as a negative number once Target is
     // exceeded, not reworded into a "+N over" form the way the Combined
     // strip's own Balance line does elsewhere on this page) - a deliberate
     // literal match of the screenshot rather than this page's usual
-    // "surplus" convention.
-    var balSales = targets.salesTarget - totalSales;
-    var balColl = targets.collectionTarget - totalColl;
+    // "surplus" convention. targets.*Target is null for a brief moment on
+    // first load of a given month (daywiseMonthlyTargets_() fetching the
+    // S.REP Plan totals in the background - see its own comment) - shown
+    // as "—" below rather than a misleading "0"/full-negative-balance
+    // flash, and re-rendered automatically once the fetch lands.
+    var targetsLoading = targets.salesTarget === null || targets.collectionTarget === null;
+    var balSales = targetsLoading ? null : (targets.salesTarget - totalSales);
+    var balColl = targetsLoading ? null : (targets.collectionTarget - totalColl);
 
     // Cached for buildShareTextDaywiseSalesCollection_() below, so the
     // WhatsApp caption text doesn't need to recompute everything from
@@ -17182,8 +17239,8 @@
     var theadHtml = '<thead><tr><th class="dwc-head-sales">Date</th><th class="dwc-head-sales">Sales (Ltr)</th><th class="dwc-head-coll">Collection (Rs)</th></tr></thead>';
     rowsHtml += '<tr class="dwc-row-total"><td>TOTAL</td><td>' + fmt(totalSales) + '</td><td>' + dwMoney2_(totalColl) + '</td></tr>';
     rowsHtml += '<tr class="dwc-row-avgtarget"><td>AVG</td><td>' + fmt(avgSales) + '</td><td>' + dwMoney2_(avgColl) + '</td></tr>';
-    rowsHtml += '<tr class="dwc-row-avgtarget"><td>Target</td><td>' + fmt(targets.salesTarget) + '</td><td>' + dwMoney2_(targets.collectionTarget) + '</td></tr>';
-    rowsHtml += '<tr class="dwc-row-baltodo"><td>BAL TO DO</td><td>' + fmt(balSales) + '</td><td>' + dwMoney2_(balColl) + '</td></tr>';
+    rowsHtml += '<tr class="dwc-row-avgtarget"><td>Target</td><td>' + (targetsLoading ? '—' : fmt(targets.salesTarget)) + '</td><td>' + (targetsLoading ? '—' : dwMoney2_(targets.collectionTarget)) + '</td></tr>';
+    rowsHtml += '<tr class="dwc-row-baltodo"><td>BAL TO DO</td><td>' + (targetsLoading ? '—' : fmt(balSales)) + '</td><td>' + (targetsLoading ? '—' : dwMoney2_(balColl)) + '</td></tr>';
     wrap.innerHTML = ageTableWrap_(theadHtml, rowsHtml);
   }
 
