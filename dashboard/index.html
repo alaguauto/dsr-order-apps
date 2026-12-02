@@ -1315,6 +1315,24 @@
   .po-save-msg.po-err { color: var(--warn); }
   .po-empty-note { padding: 10px 2px; color: var(--ink-muted); font-size: 12px; }
   .po-tag-note { padding: 0 18px 8px; font-size: 11px; color: var(--ink-muted); }
+  /* Edit banner / order-text box / Today's orders list - added 2 Dec 2026 */
+  .po-edit-banner { margin: 0 18px 10px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft-lt); border: 1px solid var(--accent-soft); font-size: 12px; color: var(--ink); }
+  .po-link-btn { font-family: inherit; font-size: 12px; font-weight: 700; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; }
+  .po-order-textbox { margin: 0 18px 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .po-order-textbox-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--surface-2); font-size: 12px; font-weight: 700; color: var(--ink); }
+  .po-icon-close { font-family: inherit; font-size: 16px; line-height: 1; color: var(--ink-muted); background: none; border: none; cursor: pointer; padding: 0 2px; }
+  .po-order-textbox-pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 12.5px; color: var(--ink); margin: 0; padding: 10px 12px; max-height: 220px; overflow-y: auto; }
+  .po-order-textbox-actions { display: flex; gap: 8px; padding: 0 12px 10px; }
+  .po-wa-btn { font-family: inherit; font-size: 12.5px; font-weight: 700; color: #fff; background: #25963a; border: none; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  .po-copy-btn { font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  .po-orders-section { margin: 4px 18px 16px; }
+  .po-orders-heading { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--ink-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .po-order-row { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .po-order-row-name { font-size: 12.5px; color: var(--ink); }
+  .po-order-row-meta { font-size: 11px; color: var(--ink-muted); margin-top: 1px; }
+  .po-order-row-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .po-icon-btn { font-family: inherit; font-size: 12.5px; color: var(--ink-secondary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+  .po-icon-btn.po-icon-danger { color: var(--warn); }
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a4a44">
@@ -2770,7 +2788,13 @@
            back inside next to the "+" toggle, matching "Sales by Item
            Group (Alt Qty)"'s layout). -->
       <span class="dsr-row-headtext"><span class="card-name">Petronas Business Summary</span>
-        <span class="card-territory">Jan 2026 – present · company-wide · Sep 2026 onward live</span></span>
+        <!-- "Sep 2026 onward live" narrowed to "current + previous month
+             live" on 2 Dec 2026 (owner: "only live is current month and
+             previous month remove live from balance all") - matches
+             petronasSummaryAllRows_()'s own narrower live-tagging below;
+             a fixed "Sep onward" start date was never accurate once more
+             months pass anyway. -->
+        <span class="card-territory">Jan 2026 – present · company-wide · current + previous month live</span></span>
       <span class="dsr-row-headright">
         <button type="button" class="share-icon-btn small" id="exportPetronasSummaryXlsxBtn" title="Export as Excel" style="margin-left:6px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
@@ -2779,7 +2803,7 @@
     </summary>
     <div class="dsr-row-body">
       <div id="petronasSummaryWrap"></div>
-      <p style="font-size:11px;color:var(--ink-muted);margin:8px 4px 0;">Jan–Aug 2026: static snapshot, confirmed by the owner 1 Oct 2026. Sep 2026 onward: live, synced automatically from Tally.</p>
+      <p style="font-size:11px;color:var(--ink-muted);margin:8px 4px 0;">Jan–Aug 2026: static snapshot, confirmed by the owner 1 Oct 2026. Sep 2026 onward: synced automatically from Tally — only the current and previous month stay marked (live); earlier months are settled.</p>
     </div>
   </details>
 </div>
@@ -3133,14 +3157,19 @@
      need to put order so every time they telling SR to place so if any
      option is there"). Scope locked in with the owner via three explicit
      choices (2 Dec 2026):
-       1. WHO: Area Manager role ONLY (not Manager, not TNhead, not
-          Owner), restricted to that login's own AllowedAreas DSR list -
-          same restriction visibleDsrs_() already applies everywhere else
-          on this page. Gated in afterLogin_() below: hidden unless
-          role === 'Area Manager' (a plain === check, deliberately
-          narrower than isManagerRole_(), which also covers 'Manager' and
-          'TNhead' - see isManagerRole_()'s own declaration for why those
-          two stay out of this specific feature).
+       1. WHO: originally Area Manager role ONLY (not Manager, not
+          TNhead, not Owner). Widened the same day, owner's follow-up
+          request ("give this option for manager (bala) and owner (me)
+          ... no need for tnhead (anbu)"): now Area Manager + Manager +
+          Owner, still excluding TNhead. Gated in afterLogin_() below:
+          hidden unless role is 'Area Manager', 'Manager' or 'Owner' - an
+          explicit allow-list, deliberately NOT isManagerRole_() (which
+          would also admit 'TNhead'). For Area Manager this is further
+          restricted to that login's own AllowedAreas DSR list, same as
+          visibleDsrs_() applies everywhere else on this page; Owner and
+          Manager logins have a blank AllowedAreas (see afterLogin_()'s
+          own comment on CURRENT_ALLOWED_AREAS), so visibleDsrs_() returns
+          every DSR for them - no extra code needed for "any DSR" access.
        2. HOW: full item picker, matching the DSR's own order screen
           (search, grouped item list, Case/Nos toggle, FOC scheme +
           bulk-nett-price + scheme-nett-price badges, dealer search with
@@ -3182,6 +3211,13 @@
         <span class="card-territory">Pick a DSR below, then order exactly as they would</span></span>
     </summary>
     <div class="dsr-row-body">
+      <!-- Edit banner, added 2 Dec 2026 (see po_loadOrderForEdit_() below) -
+           shown only while editing an order picked from "Today's orders"
+           further down; "Cancel edit" returns the form to plain add-mode
+           without saving anything. -->
+      <div class="po-edit-banner" id="poEditBanner" hidden>
+        Editing order for <b id="poEditBannerDealer"></b> — <button type="button" class="po-link-btn" id="poCancelEditBtn">Cancel edit</button>
+      </div>
       <div class="po-field-row">
         <span class="po-field"><label>DSR</label><select id="poDsrSelect"><option value="">Select DSR…</option></select></span>
         <span class="po-field">
@@ -3202,7 +3238,39 @@
         <button type="button" class="po-confirm-btn" id="poConfirmBtn" disabled>Place order</button>
         <span class="po-save-msg" id="poSaveMsg"></span>
       </div>
+      <!-- Post-save "copy/send to WhatsApp" box, added 2 Dec 2026 - same
+           idea as the DSR apps' own post-save reminder overlay
+           (#sentReminderOverlay in order-slip-template.html), just shown
+           inline here instead of as a full-screen overlay. Also reused by
+           "View" on a row in "Today's orders" below, so a manager can pull
+           up and send/copy ANY of today's orders for this DSR, not only
+           the one just placed. -->
+      <div class="po-order-textbox" id="poOrderTextBox" hidden>
+        <div class="po-order-textbox-head">
+          <span id="poOrderTextBoxTitle">Order saved — send it to the group?</span>
+          <button type="button" class="po-icon-close" id="poOrderTextCloseBtn" aria-label="Close">×</button>
+        </div>
+        <pre class="po-order-textbox-pre" id="poOrderTextPre"></pre>
+        <div class="po-order-textbox-actions">
+          <button type="button" class="po-wa-btn" id="poOrderTextWaBtn">Send on WhatsApp</button>
+          <button type="button" class="po-copy-btn" id="poOrderTextCopyBtn">Copy</button>
+        </div>
+      </div>
       <p class="po-tag-note">Orders placed here are tagged as placed by you on the DSR's behalf, so they're never confused with one the DSR placed themselves.</p>
+      <!-- "Today's orders" for the selected DSR, added 2 Dec 2026 - the
+           owner asked whether this panel can view/copy-to-WhatsApp/edit/
+           delete an order once placed (same as the DSR's own "Today's
+           Orders" list in their app). Shows EVERY order logged today for
+           the selected DSR, not just ones placed from this panel - a DSR-
+           placed order looks the same here except its own order text has
+           no "(Placed via Dashboard by ...)" tag line, visible via View. -->
+      <div class="po-orders-section" id="poOrdersSection" hidden>
+        <div class="po-orders-heading">
+          <span id="poOrdersHeadingText">Today's orders</span>
+          <button type="button" class="po-link-btn" id="poOrdersRefreshBtn">Refresh</button>
+        </div>
+        <div id="poOrdersList"></div>
+      </div>
     </div>
   </details>
 </div>
@@ -4244,6 +4312,25 @@
     var mm = d.getMonth() + 1;
     if (mm < 10) mm = "0" + mm;
     return d.getFullYear() + "-" + mm;
+  }
+  // Added 2 Dec 2026 for the Petronas Business Summary "(live)" tagging
+  // fix below (petronasSummaryAllRows_()) - the previous calendar month's
+  // key, same "yyyy-MM" shape as currentMonthKey_() above.
+  function previousMonthKey_() {
+    var d = new Date();
+    d.setDate(1); // avoid a month-length rollover surprise (e.g. 31st) before stepping back
+    d.setMonth(d.getMonth() - 1);
+    var mm = d.getMonth() + 1;
+    if (mm < 10) mm = "0" + mm;
+    return d.getFullYear() + "-" + mm;
+  }
+  // tally_live_watcher.py's fetch_petronas_summary() sends its own "month"
+  // field as "YYYYMM" (e.g. "202610" - see that function's return comment);
+  // normalize to the "yyyy-MM" shape currentMonthKey_()/previousMonthKey_()
+  // use so the two can be compared directly.
+  function normalizeMonthKeyDashed_(ym) {
+    var s = String(ym || "").trim();
+    return /^\d{6}$/.test(s) ? s.slice(0, 4) + "-" + s.slice(4, 6) : s;
   }
 
   // Sales + Collection trend, rebuilt 20 Sep 2026 on real Tally data at
@@ -9661,6 +9748,24 @@
   // Combines the static Jan-Aug rows with whatever live Sep-onward rows
   // have synced so far, in month order, each tagged so the renderer can
   // show a "(live)" marker and a distinct row style for the live ones.
+  //
+  // Narrowed 2 Dec 2026, owner's request ("only live is current month and
+  // previous month remove live from balance all"): the watcher itself only
+  // ever actively refreshes the CURRENT and PREVIOUS calendar month's row
+  // in LivePetronasSummary each cycle (see maybe_push_petronas_summary()/
+  // push_petronas_summary_now() in tally_live_watcher.py - "current
+  // month-to-date, PLUS last month" - and fetch_petronas_summary()'s own
+  // comment). An older month's row (e.g. Sep/Oct once Dec is current) just
+  // sits there unchanged from whenever it WAS the current/previous month -
+  // it's really a settled, frozen figure now, not something still syncing
+  // hourly, so tagging it "(live)" was misleading even though it's still
+  // sourced from petronasSummaryLive rather than the static Jan-Aug array.
+  // `live` here now means "this row's own calendar month is the current or
+  // previous one" (checked against its real "YYYYMM" month key, BEFORE
+  // it's replaced by the display monthLabel below), not merely "came from
+  // the live feed" - every live-sourced row still renders with its real
+  // synced figures either way; only the (live) badge/muted row style is
+  // affected, here and in the Excel export below (same `r.live` read).
   function petronasSummaryAllRows_() {
     var rows = PETRONAS_SUMMARY_DATA_.map(function (r) {
       return { month: r.month, purchaseLtr: r.purchaseLtr, salesLtr: r.salesLtr,
@@ -9671,14 +9776,16 @@
         // there's no real figure to show - a dash, not a fabricated 0.
         payment: r.payment, claimsCn: null, live: false };
     });
+    var curKey = currentMonthKey_(), prevKey = previousMonthKey_();
     petronasSummaryLive.forEach(function (r) {
+      var rowKey = normalizeMonthKeyDashed_(r.month);
       rows.push({
         month: r.monthLabel || r.month,
         purchaseLtr: r.purchaseLtr || 0, salesLtr: r.salesLtr || 0,
         salesValue: r.salesValue || 0, collected: r.collected || 0,
         purchaseValue: r.purchaseValue || 0, payment: r.payment || 0,
         claimsCn: (r.claimsCn === null || r.claimsCn === undefined) ? null : r.claimsCn,
-        live: true
+        live: (rowKey === curKey || rowKey === prevKey)
       });
     });
     return rows;
@@ -11855,10 +11962,57 @@
     var curKey = currentMonthKey_();
     listEl.innerHTML = months.map(function (m) {
       return '<div class="itemgroup-picker-row" data-pick-month="' + m + '"><span>' +
-        reportMonthLabelFor_(m) + (m === curKey ? ' (current)' : '') + '</span></div>';
+        reportMonthLabelFor_(m) + (m === curKey ? ' (current)' : '') +
+        '</span><span class="num" data-month-total="' + m + '">…</span></div>';
     }).join('');
     document.getElementById('daybookMonthPickerOverlay').style.display = 'flex';
     document.getElementById('daybookMonthPickerOverlay')._exportBtn = btn;
+    daybookMonthPickerLoadTotals_(months);
+  }
+  // Per-month Alt Qty (Ltr) totals shown next to each month in the Export
+  // picker above, added 2 Dec 2026 at the owner's request ("can u put
+  // total of the month sales here to see quick") - so a month's Day Book
+  // can be eyeballed without having to download it first to find out.
+  // Deliberately sums the SAME rows runDaybookExport_() above actually
+  // puts in the download - isPetronasItemGroup_() +
+  // isExcludedDaybookExportParty_() (the broad, whole-company Day Book
+  // scope this export itself uses), NOT the narrower Madurai-only
+  // isMainDaybookItemGroup_() the "Day Book (Petronas)"/"Sales by Item
+  // Group" panel's own heading total uses just above (that one
+  // deliberately excludes TATA/Coimbatore CBE, which belong in this raw
+  // export) - so the figure shown here always matches what you'd get by
+  // actually opening that month's export and summing its own Alt Qty
+  // (Ltr) column. "Sales" here means Ltr, same convention as every other
+  // figure on this dashboard labelled Sales (Litres), not an Rs amount.
+  // Fetched fresh every time the picker opens (currently only 4 months,
+  // cheap) rather than cached, since Day Book itself can re-sync at any
+  // time. The `cell` reference is captured synchronously right after
+  // rendering (not re-queried inside the fetch callback) and checked with
+  // .isConnected before writing, so a result that resolves after the
+  // picker was closed and reopened (old row no longer in the DOM) is
+  // silently dropped instead of overwriting the wrong/new row.
+  function daybookMonthPickerLoadTotals_(months) {
+    months.forEach(function (m) {
+      var cell = document.querySelector('#daybookMonthPickerList [data-month-total="' + m + '"]');
+      if (!cell) return;
+      var url = ORDERS_API_URL + '?type=daybookMonth&month=' + encodeURIComponent(m) + '&_ts=' + Date.now();
+      fetch(url, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!cell.isConnected) return;
+          if (!res || !res.ok) { cell.textContent = '—'; return; }
+          var totalLtr = 0;
+          (res.rows || []).forEach(function (r) {
+            if (!isPetronasItemGroup_(r.itemGroup)) return;
+            if (isExcludedDaybookExportParty_(r.party)) return;
+            totalLtr += Number(r.altQtyLtr) || 0;
+          });
+          cell.textContent = fmt(totalLtr) + ' Ltr';
+        })
+        .catch(function () {
+          if (cell.isConnected) cell.textContent = '—';
+        });
+    });
   }
   function closeDaybookMonthPicker_() {
     document.getElementById('daybookMonthPickerOverlay').style.display = 'none';
@@ -13645,6 +13799,12 @@
   var po_dealerBlocked = false;
   var po_currentDsrShort = null; // e.g. "Arun" - matches DSRS[].name
   var po_loadToken = 0;   // bumped on every DSR switch so a slow, stale fetch can never overwrite a newer selection
+  // "Today's orders" + view/edit/delete, added 2 Dec 2026 - see the HTML
+  // comment above #poOrdersSection for the full feature.
+  var po_todaysOrders = [];      // every order (DSR-placed or manager-placed) logged today for the selected DSR
+  var po_ordersLoadToken = 0;    // same stale-fetch guard as po_loadToken, for the orders-list fetch
+  var po_editingOrderId = null;  // non-null while editing a past order picked from "Today's orders"
+  var po_editingOrderMeta = null; // {dateKey, monthKey} of the order being edited - needed for the "update" save payload
 
   function po_hasNum(v) { return v !== undefined && v !== null && v !== "" && !isNaN(v); }
   function po_formatNum(v) {
@@ -13958,7 +14118,7 @@
     // Orders sheet (see Code.gs's doPost "add" handler), so this plain-
     // text note (no WhatsApp bold, so it reads as a note rather than part
     // of the order itself) is the only place that fact can live.
-    var tagLine = "\n\n(Placed via Dashboard by " + (CURRENT_USER_NAME || "Area Manager") + " on behalf of " + po_currentDsrShort + ")";
+    var tagLine = "\n\n(Placed via Dashboard by " + (CURRENT_USER_NAME || "the manager") + " on behalf of " + po_currentDsrShort + ")";
     return dealer + "\n" + deliveryLine + (lines.length ? lines.join("\n") : "(none)") + tagLine;
   }
 
@@ -14068,6 +14228,9 @@
     var myToken = ++po_loadToken;
     if (statusEl) { statusEl.textContent = "Loading " + dsrShort + "'s item list…"; statusEl.className = "po-status"; }
     if (searchRow) searchRow.hidden = true;
+    po_cancelEdit_();
+    po_hideOrderTextBox_();
+    po_fetchTodaysOrders_(dsrShort); // independent of the catalog fetch below - only needs DSRS, not po_items
     po_fetchCatalogHtml_(folder)
       .then(function (html) {
         if (myToken !== po_loadToken) return; // a newer DSR selection has since superseded this fetch
@@ -14099,6 +14262,176 @@
     }).then(function (r) { return r.json(); });
   }
 
+  // Copy/"Send on WhatsApp" - same convention as the DSR apps' own
+  // copyTextToClipboard()/#sentReminderWaBtn (order-slip-template.html).
+  function po_copyTextToClipboard_(text) {
+    function fallbackCopy() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+  function po_showOrderTextBox_(title, text) {
+    var box = document.getElementById("poOrderTextBox");
+    var titleEl = document.getElementById("poOrderTextBoxTitle");
+    var pre = document.getElementById("poOrderTextPre");
+    if (!box || !pre) return;
+    if (titleEl) titleEl.textContent = title;
+    pre.textContent = text;
+    box.hidden = false;
+  }
+  function po_hideOrderTextBox_() {
+    var box = document.getElementById("poOrderTextBox");
+    if (box) box.hidden = true;
+  }
+
+  // ---- "Today's orders" for the selected DSR - view / edit / delete.
+  // Reuses the exact same unauthenticated GET the DSR apps themselves call
+  // (?dsrName=<full>&date=<today>&month=<thisMonth>), which already
+  // returns each order's id/dealer/items/orderText/totalLtr/deliveryDate/
+  // dateKey/monthKey - see handleOrdersGet_() in Code.gs - so nothing new
+  // was needed on the backend for this either. ----
+  function po_fetchTodaysOrders_(dsrShort) {
+    var section = document.getElementById("poOrdersSection");
+    var headingText = document.getElementById("poOrdersHeadingText");
+    var dsrRow = (DSRS || []).filter(function (d) { return d.name === dsrShort; })[0];
+    po_todaysOrders = [];
+    po_renderTodaysOrders_();
+    if (!dsrRow || typeof ORDERS_API_URL !== "string" || ORDERS_API_URL.indexOf("http") !== 0) {
+      if (section) section.hidden = true;
+      return;
+    }
+    if (section) section.hidden = false;
+    if (headingText) headingText.textContent = "Loading today's orders for " + dsrShort + "…";
+    var myToken = ++po_ordersLoadToken;
+    var today = po_todayISO();
+    var url = ORDERS_API_URL + "?dsrName=" + encodeURIComponent(dsrRow.dsrName) +
+      "&date=" + encodeURIComponent(today) + "&month=" + encodeURIComponent(today.slice(0, 7)) + "&_ts=" + Date.now();
+    fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (res) {
+      if (myToken !== po_ordersLoadToken) return;
+      if (res && res.ok) {
+        po_todaysOrders = res.todaysOrders || [];
+        if (headingText) headingText.textContent = "Today's orders for " + dsrShort + (po_todaysOrders.length ? " (" + po_todaysOrders.length + ")" : "");
+      } else {
+        po_todaysOrders = [];
+        if (headingText) headingText.textContent = "Couldn't load today's orders for " + dsrShort + ".";
+      }
+      po_renderTodaysOrders_();
+    }).catch(function () {
+      if (myToken !== po_ordersLoadToken) return;
+      po_todaysOrders = [];
+      if (headingText) headingText.textContent = "Couldn't load today's orders for " + dsrShort + " — check connection.";
+      po_renderTodaysOrders_();
+    });
+  }
+
+  function po_renderTodaysOrders_() {
+    var listEl = document.getElementById("poOrdersList");
+    if (!listEl) return;
+    if (!po_todaysOrders.length) {
+      listEl.innerHTML = '<p class="po-empty-note">No orders logged today yet.</p>';
+      return;
+    }
+    listEl.innerHTML = po_todaysOrders.map(function (o) {
+      var timeLabel = "";
+      try { timeLabel = new Date(o.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }); } catch (e) { /* ignore */ }
+      return (
+        '<div class="po-order-row">' +
+          '<span>' +
+            '<div class="po-order-row-name">' + po_escapeHtml(o.dealer || "—") + "</div>" +
+            '<div class="po-order-row-meta">' + po_escapeHtml(timeLabel) + " · " + po_formatNum(o.totalLtr || 0) + " Ltr</div>" +
+          "</span>" +
+          '<span class="po-order-row-actions">' +
+            '<button type="button" class="po-icon-btn" data-po-order-action="view" data-po-order-id="' + po_escapeHtml(o.id) + '">View</button>' +
+            '<button type="button" class="po-icon-btn" data-po-order-action="edit" data-po-order-id="' + po_escapeHtml(o.id) + '">Edit</button>' +
+            '<button type="button" class="po-icon-btn po-icon-danger" data-po-order-action="delete" data-po-order-id="' + po_escapeHtml(o.id) + '">Delete</button>' +
+          "</span>" +
+        "</div>"
+      );
+    }).join("");
+  }
+
+  function po_findTodaysOrder_(id) {
+    return po_todaysOrders.filter(function (o) { return String(o.id) === String(id); })[0] || null;
+  }
+
+  function po_viewOrder_(id) {
+    var order = po_findTodaysOrder_(id);
+    if (!order) return;
+    po_showOrderTextBox_("Order for " + (order.dealer || "—"), order.orderText || "(no order text saved)");
+  }
+
+  // Loads a past order (picked from "Today's orders") back into the form
+  // for editing - same convention as the DSR apps' own loadOrderForEdit().
+  // Only ever offered for an order that belongs to the DSR currently
+  // selected in this panel (po_todaysOrders is always scoped to that one
+  // DSR - see po_fetchTodaysOrders_() above), so there's no risk of
+  // editing one DSR's order while a different DSR's catalog is loaded.
+  function po_loadOrderForEdit_(id) {
+    var order = po_findTodaysOrder_(id);
+    if (!order) return;
+    var dealerInput = document.getElementById("poDealerName");
+    var deliveryInput = document.getElementById("poDeliveryDate");
+    var banner = document.getElementById("poEditBanner");
+    var bannerDealer = document.getElementById("poEditBannerDealer");
+    var confirmBtn = document.getElementById("poConfirmBtn");
+    po_qty = {};
+    po_qtyUnit = {};
+    (order.items || []).forEach(function (line) {
+      var it = po_items.filter(function (x) { return x.id === line.id; })[0];
+      if (!it) return; // item no longer in the live catalog - can't restore this line
+      po_qty[it.id] = line.qty;
+      if (line.unit === "Nos" && po_isNosEligible(it)) po_qtyUnit[it.id] = "nos";
+    });
+    if (dealerInput) dealerInput.value = order.dealer || "";
+    if (deliveryInput) deliveryInput.value = order.deliveryDate || po_todayISO();
+    po_editingOrderId = order.id;
+    po_editingOrderMeta = { dateKey: order.dateKey, monthKey: order.monthKey };
+    if (banner) banner.hidden = false;
+    if (bannerDealer) bannerDealer.textContent = order.dealer || "—";
+    if (confirmBtn) confirmBtn.textContent = "Update order — save";
+    po_hideOrderTextBox_();
+    po_renderDealerNote();
+    po_renderItemList();
+    po_renderSummary();
+  }
+
+  function po_cancelEdit_() {
+    var banner = document.getElementById("poEditBanner");
+    var confirmBtn = document.getElementById("poConfirmBtn");
+    po_editingOrderId = null;
+    po_editingOrderMeta = null;
+    if (banner) banner.hidden = true;
+    if (confirmBtn) confirmBtn.textContent = "Place order";
+  }
+
+  function po_deleteOrderConfirm_(id) {
+    var order = po_findTodaysOrder_(id);
+    if (!order) return;
+    if (!window.confirm("Delete the order for " + (order.dealer || "this dealer") + "? This can't be undone.")) return;
+    po_postToApi_("delete", { id: id }).then(function (res) {
+      if (res && res.ok) {
+        if (po_editingOrderId === id) po_cancelEdit_();
+        po_fetchTodaysOrders_(po_currentDsrShort);
+      } else {
+        window.alert("Couldn't delete: " + ((res && res.error) || "please try again."));
+      }
+    }).catch(function () {
+      window.alert("Couldn't delete — check connection and try again.");
+    });
+  }
+
   function po_saveOrder_() {
     var dealerInput = document.getElementById("poDealerName");
     var deliveryInput = document.getElementById("poDeliveryDate");
@@ -14110,27 +14443,40 @@
     var dealer = dealerInput.value.trim();
     if (!snap.lines.length || !dealer || po_dealerBlocked) return;
     var orderText = po_buildOrderText_(deliveryInput, dealerInput);
+    var isUpdate = !!po_editingOrderId;
     var payload = {
       dealer: dealer,
       dsrName: dsrRow.dsrName, // the long form, e.g. "PETRONAS DINDIGUL AREA (ARUN)" - matches what the DSR's own app itself sends
       deliveryDate: deliveryInput.value || po_todayISO(),
       items: snap.lines,
       totalLtr: snap.totalLtr,
-      orderText: orderText,
-      dateKey: po_todayISO(),
-      monthKey: po_todayISO().slice(0, 7)
+      orderText: orderText
     };
+    if (isUpdate) {
+      payload.id = po_editingOrderId;
+      payload.dateKey = po_editingOrderMeta.dateKey;
+      payload.monthKey = po_editingOrderMeta.monthKey;
+    } else {
+      payload.dateKey = po_todayISO();
+      payload.monthKey = po_todayISO().slice(0, 7);
+    }
     confirmBtn.disabled = true;
     if (saveMsg) { saveMsg.textContent = "Saving…"; saveMsg.className = "po-save-msg"; }
-    po_postToApi_("add", payload).then(function (res) {
+    po_postToApi_(isUpdate ? "update" : "add", payload).then(function (res) {
       if (res && res.ok) {
-        if (saveMsg) { saveMsg.textContent = "Order placed for " + po_currentDsrShort + "."; saveMsg.className = "po-save-msg po-ok"; }
+        if (saveMsg) { saveMsg.textContent = (isUpdate ? "Order updated for " : "Order placed for ") + po_currentDsrShort + "."; saveMsg.className = "po-save-msg po-ok"; }
+        // Show the saved text with "Send on WhatsApp"/"Copy", same as the
+        // DSR apps' own post-save reminder - answers the owner's "once
+        // order placed how to copy to whatsapp" question directly.
+        po_showOrderTextBox_(isUpdate ? "Order updated — send it to the group?" : "Order saved — send it to the group?", orderText);
+        po_cancelEdit_();
         po_qty = {};
         po_qtyUnit = {};
         dealerInput.value = "";
         po_renderDealerNote();
         po_renderItemList();
         po_renderSummary();
+        po_fetchTodaysOrders_(po_currentDsrShort);
       } else {
         if (saveMsg) { saveMsg.textContent = "Couldn't save: " + ((res && res.error) || "please try again."); saveMsg.className = "po-save-msg po-err"; }
         po_renderSummary();
@@ -14233,19 +14579,64 @@
     }
 
     if (confirmBtn) confirmBtn.addEventListener("click", po_saveOrder_);
+
+    // Edit banner / order-text box / Today's orders - added 2 Dec 2026.
+    var cancelEditBtn = document.getElementById("poCancelEditBtn");
+    if (cancelEditBtn) cancelEditBtn.addEventListener("click", function () {
+      po_cancelEdit_();
+      po_qty = {};
+      po_qtyUnit = {};
+      if (dealerInput) dealerInput.value = "";
+      po_renderDealerNote();
+      po_renderItemList();
+      po_renderSummary();
+    });
+
+    var textBoxCloseBtn = document.getElementById("poOrderTextCloseBtn");
+    if (textBoxCloseBtn) textBoxCloseBtn.addEventListener("click", po_hideOrderTextBox_);
+    var textBoxWaBtn = document.getElementById("poOrderTextWaBtn");
+    if (textBoxWaBtn) textBoxWaBtn.addEventListener("click", function () {
+      var pre = document.getElementById("poOrderTextPre");
+      if (pre) window.open("https://wa.me/?text=" + encodeURIComponent(pre.textContent), "_blank", "noopener");
+    });
+    var textBoxCopyBtn = document.getElementById("poOrderTextCopyBtn");
+    if (textBoxCopyBtn) textBoxCopyBtn.addEventListener("click", function () {
+      var pre = document.getElementById("poOrderTextPre");
+      if (pre) po_copyTextToClipboard_(pre.textContent);
+    });
+
+    var ordersRefreshBtn = document.getElementById("poOrdersRefreshBtn");
+    if (ordersRefreshBtn) ordersRefreshBtn.addEventListener("click", function () {
+      if (po_currentDsrShort) po_fetchTodaysOrders_(po_currentDsrShort);
+    });
+    var ordersList = document.getElementById("poOrdersList");
+    if (ordersList) ordersList.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("button[data-po-order-action]") : null;
+      if (!btn) return;
+      var action = btn.getAttribute("data-po-order-action");
+      var id = btn.getAttribute("data-po-order-id");
+      if (action === "view") po_viewOrder_(id);
+      else if (action === "edit") po_loadOrderForEdit_(id);
+      else if (action === "delete") po_deleteOrderConfirm_(id);
+    });
   }
 
   // Populates the DSR dropdown from visibleDsrs_() (already restricted to
-  // CURRENT_ALLOWED_AREAS for a real Area Manager login) and shows/hides
-  // the whole panel. Called from afterLogin_() below.
+  // CURRENT_ALLOWED_AREAS for a real Area Manager login - null for Owner/
+  // Manager, so they get every DSR) and shows/hides the whole panel.
+  // Called from afterLogin_() below.
   function po_setupForLogin_(role) {
     var block = document.getElementById("captureDsrPlaceOrder");
     if (!block) return;
-    // Area Manager role ONLY, per the owner's explicit scope choice - see
-    // the big HTML comment above #captureDsrPlaceOrder, point 1. A plain
-    // === check, deliberately narrower than isManagerRole_() (which also
-    // covers 'Manager' and 'TNhead').
-    block.hidden = (role !== "Area Manager");
+    // Widened 2 Dec 2026, owner's request ("give this option for manager
+    // (bala) and owner (me), no need for tnhead (anbu)") - was Area
+    // Manager role ONLY; now Area Manager + Manager + Owner, still
+    // excluding TNhead. See the big HTML comment above
+    // #captureDsrPlaceOrder, point 1, for the full history. Deliberately
+    // an explicit allow-list rather than isManagerRole_() (which also
+    // covers 'TNhead') or !isManagerRole_() (which would also admit any
+    // unexpected/blank role), so a future role string defaults to hidden.
+    block.hidden = (role !== "Area Manager" && role !== "Manager" && role !== "Owner");
     if (block.hidden) return;
     po_wirePanelOnce_();
     var dsrSelect = document.getElementById("poDsrSelect");
@@ -14346,10 +14737,18 @@
         if (!data || !data.ok) { bodyEl.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);">Could not load the S.REP summary.</td></tr>'; return; }
         SREP_DATA_ = data;
         renderSrepPlanTable_();
+        // Plan editing restricted to Owner only, added 2 Dec 2026 (owner:
+        // "only owner to alter or enter the plan for all only display has
+        // to show no entry coloumn there") - see renderSrepPlanTable_()
+        // below for the actual input-vs-plain-text switch; this subtitle/
+        // footer wording just reflects that same role check for whoever's
+        // currently viewing.
         var terrEl = document.getElementById("srepPlanTerritory");
-        if (terrEl) terrEl.textContent = (data.monthLabel || month) + " · Plan is editable per row below";
+        if (terrEl) terrEl.textContent = (data.monthLabel || month) + (CURRENT_USER_ROLE === "Owner" ? " · Plan is editable per row below" : " · Plan (Owner sets this - display only here)");
         var footEl = document.getElementById("srepPlanFooterNote");
-        if (footEl) footEl.textContent = "Sales(Ltr)/Collection(₹) are live from Tally. A row's Plan starts from its DSR app's own target the first time (shown as \"(default)\") - edit a field and it saves automatically, then becomes that row's Plan for this month going forward. The small \"DSR app: ...\" line under a Plan field is that DSR's dealer-wise target total for this month (from Dealer Targets) - copy it into Plan yourself if you want Plan to match it.";
+        if (footEl) footEl.textContent = CURRENT_USER_ROLE === "Owner"
+          ? "Sales(Ltr)/Collection(₹) are live from Tally. A row's Plan starts from its DSR app's own target the first time (shown as \"(default)\") - edit a field and it saves automatically, then becomes that row's Plan for this month going forward. The small \"DSR app: ...\" line under a Plan field is that DSR's dealer-wise target total for this month (from Dealer Targets) - copy it into Plan yourself if you want Plan to match it."
+          : "Sales(Ltr)/Collection(₹) are live from Tally. Plan is set by the Owner only - shown here for reference.";
       })
       .catch(function () { bodyEl.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);">Could not reach the server.</td></tr>'; });
   }
@@ -14377,6 +14776,15 @@
     var bodyEl = document.getElementById("srepPlanTableBody");
     if (!bodyEl || !SREP_DATA_) return;
     var rows = SREP_DATA_.rows || [];
+    // Plan column restricted to Owner only, added 2 Dec 2026 (owner:
+    // "only owner to alter or enter the plan for all only display has to
+    // show no entry coloumn there"). Every other role (Manager/Area
+    // Manager/TNhead) gets a plain read-only figure, same mf-num/mf-money
+    // styling as the Sales/Collection columns beside it, instead of the
+    // <input> - no entry box at all for them, matching the owner's own
+    // wording. The DSR-app-target hint line stays visible for everyone
+    // either way (it's informational, never writes anything).
+    var canEditPlan = CURRENT_USER_ROLE === "Owner";
     var html = "";
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
@@ -14398,12 +14806,18 @@
         '<div style="font-size:9px;color:var(--ink-muted);margin-top:2px;white-space:nowrap;">DSR app: ' + mfNum_(r.dsrAppTargetSalesLtr) + '</div>';
       var dsrAppRsHint = (r.dsrAppTargetCollectionRs === null || r.dsrAppTargetCollectionRs === undefined) ? "" :
         '<div style="font-size:9px;color:var(--ink-muted);margin-top:2px;white-space:nowrap;">DSR app: ' + mfMoney_(r.dsrAppTargetCollectionRs) + '</div>';
+      var planLtrCell = canEditPlan
+        ? '<input type="number" class="srep-plan-ltr-input" value="' + planLtrVal + '" style="width:66px;box-sizing:border-box;padding:4px 6px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-align:right;">' + dsrAppLtrHint
+        : '<span>' + (planLtrVal === "" ? "—" : mfNum_(planLtrVal)) + '</span>' + dsrAppLtrHint;
+      var planRsCell = canEditPlan
+        ? '<input type="number" class="srep-plan-rs-input" value="' + planRsVal + '" style="width:92px;box-sizing:border-box;padding:4px 6px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-align:right;">' + dsrAppRsHint
+        : '<span>' + (planRsVal === "" ? "—" : mfMoney_(planRsVal)) + '</span>' + dsrAppRsHint;
       html += '<tr data-row-label="' + mfEscapeHtml_(r.label) + '">' +
         '<td>' + mfEscapeHtml_(r.label) + (r.isDefaultPlan ? ' <span style="font-size:9.5px;color:var(--ink-muted);">(default)</span>' : '') + '</td>' +
-        '<td><input type="number" class="srep-plan-ltr-input" value="' + planLtrVal + '" style="width:66px;box-sizing:border-box;padding:4px 6px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-align:right;">' + dsrAppLtrHint + '</td>' +
+        '<td class="mf-num">' + planLtrCell + '</td>' +
         '<td class="mf-num">' + mfNum_(r.salesLtr) + '</td>' +
         srepPendingCell_(r.pendingSalesLtr, true) +
-        '<td><input type="number" class="srep-plan-rs-input" value="' + planRsVal + '" style="width:92px;box-sizing:border-box;padding:4px 6px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-align:right;">' + dsrAppRsHint + '</td>' +
+        '<td class="mf-num">' + planRsCell + '</td>' +
         '<td class="mf-num mf-money">' + mfMoney_(r.collectionRs) + '</td>' +
         srepPendingCell_(r.pendingCollectionRs, false) +
         '</tr>';
@@ -14421,6 +14835,11 @@
     bodyEl.innerHTML = html;
   }
   function saveSrepPlan_(rowEl) {
+    // Defense-in-depth, added 2 Dec 2026 alongside renderSrepPlanTable_()'s
+    // own Owner-only input gate above - the Plan <input> isn't even
+    // rendered for a non-Owner role, so this should never fire for one,
+    // but checked again here too in case that ever changes.
+    if (CURRENT_USER_ROLE !== "Owner") return;
     if (!rowEl || rowEl.getAttribute("data-saving") === "1") return;
     rowEl.setAttribute("data-saving", "1");
     var rowLabel = rowEl.getAttribute("data-row-label");
@@ -15849,9 +16268,10 @@
     // unrestricted (Owner, and full Managers like Anbu/Bala).
     var areasList = String(allowedAreas || '').split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     CURRENT_ALLOWED_AREAS = areasList.length ? areasList : null;
-    // "Place Order (on behalf of DSR)" - added 2 Dec 2026, Area Manager
-    // only. See the big HTML comment above #captureDsrPlaceOrder and
-    // po_setupForLogin_()'s own comment above for the full feature.
+    // "Place Order (on behalf of DSR)" - added 2 Dec 2026, widened same
+    // day to Area Manager + Manager + Owner (not TNhead). See the big
+    // HTML comment above #captureDsrPlaceOrder and po_setupForLogin_()'s
+    // own comment above for the full feature.
     // Called right here (not further down with the other role-gated
     // panels below) because it depends on CURRENT_ALLOWED_AREAS, just
     // set above, through visibleDsrs_().
