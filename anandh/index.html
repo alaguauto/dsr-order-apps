@@ -1264,7 +1264,82 @@
       <summary>Dealer Targets — Balance To Do <span id="dealerTargetsBalanceCount" class="num" style="font-weight:500;"></span></summary>
       <div class="manage-body">
         <p class="hint">Only dealers with a Sales Target and/or Collection Plan set this month — Target minus done so far = Balance To Do.</p>
+        <!-- Total summary card, added 2 Dec 2026 (owner: "i need total
+             target above all on top for the total input target sales
+             balance todo , same for collection in the same DEALER NAME
+             format"). Same target-strip/target-chip card shown per dealer
+             below, just one extra card summing every dealer that has a
+             Sales Target and/or Collection Plan set this month - see
+             renderDealerTargetsBalanceTotal_(). Purely client-side, no
+             extra network call (sums lastDealerTargetsData_, the same
+             array the per-dealer list right below already renders from). -->
+        <div id="dealerTargetsBalanceTotal"></div>
         <div id="dealerTargetsBalanceList"><div class="task-empty-note">Loading…</div></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- Top 5 - added 2 Dec 2026, rolled out to every DSR app (owner:
+       "IN DSR APP CREATE A TOP 5 DROP DOWN OF Items sold , Top customers -
+       Sales , Top customers - Collection"). Top customers (Sales/
+       Collection) reuse the SAME already-fetched lastDealerTargetsData_
+       (sorted client-side by salesLtr/collectedRs - no new network call).
+       "Items sold" is the one genuinely new figure: this app's own
+       itemized order rows for the current month, scoped to this DSR only,
+       via the ?type=topItemsForDsr endpoint (see handleTopItemsForDsrGet_()
+       in Code.gs) - fetched once, lazily, the first time this panel is
+       opened. -->
+  <section style="padding-bottom:0;">
+    <details class="manage" id="top5Details">
+      <summary>Top 5</summary>
+      <div class="manage-body">
+        <select id="top5TypeSelect" style="margin-bottom:10px;max-width:260px;">
+          <option value="items">Items sold</option>
+          <option value="customersSales">Top customers — Sales</option>
+          <option value="customersCollection">Top customers — Collection</option>
+        </select>
+        <div id="top5List"><div class="task-empty-note">Loading…</div></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- Outstanding - Opening/Sales/Collection/Closing, added 2 Dec 2026,
+       rolled out to every DSR app (owner: "CREATE A OPTION AS OUTSTANDING -
+       OPENING OF DEC - SALES - COLLECTION - CLOSING"). One overall total
+       for this DSR's whole territory, not a per-dealer breakdown (owner's
+       own choice when asked: "One overall total (Recommended)"). Entirely
+       client-side, no new network call: Opening = this month's already-
+       fetched overallOutstandingRs summed across lastDealerTargetsData_
+       (the same month-start snapshot the Dealer Targets screen's own
+       figures already use); Sales/Collection (Rs) = liveSalesMonthRs/
+       liveCollectionMonth, the same two live-Tally DSR-level totals
+       already driving the Sales/Collection Balance To Do panels above;
+       Closing = Opening + Sales - Collection. -->
+  <section style="padding-bottom:0;">
+    <details class="manage" id="outstandingDetails">
+      <summary>Outstanding</summary>
+      <div class="manage-body">
+        <p class="hint">Opening (month start) + Sales − Collection = Closing, for all your dealers together.</p>
+        <div id="outstandingStrip"><div class="task-empty-note">Loading…</div></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- Dealer wise Sales &amp; Collection, added 2 Dec 2026, rolled out to
+       every DSR app (owner: "DEALER WISE SALES AND COLLECTION WITH LIVE
+       DATA OF DATE SELECTION MEANS DEALER NAME - SALES LTR- COLLECTION ,
+       MONTH DROP DOWN"). The CURRENT month reuses lastDealerTargetsData_
+       (already fetched, no new call); any earlier month (back to Oct
+       2026, this project's earliest live-tracked month) calls the
+       ?type=dealerSalesCollectionHistory endpoint, reading the permanent
+       MasterFileHistory archive (see handleDealerSalesCollectionHistory
+       Get_() in Code.gs), lazily the first time a past month is picked. -->
+  <section style="padding-bottom:0;">
+    <details class="manage" id="dealerWiseDetails">
+      <summary>Dealer wise Sales &amp; Collection</summary>
+      <div class="manage-body">
+        <select id="dealerWiseMonthSelect" style="margin-bottom:10px;max-width:220px;"></select>
+        <div id="dealerWiseList"><div class="task-empty-note">Loading…</div></div>
       </div>
     </details>
   </section>
@@ -1915,6 +1990,50 @@
   // ledger) - matching the negative=Dr/positive=Cr convention already used
   // for CLOSINGBALANCE throughout tally_live_watcher.py.
   var COLLECTION_TARGET_RS = 2877541;
+
+  // Fetches this DSR's own row from the dashboard's S.REP - Sales &
+  // Collection Plan panel (?type=srepSummary, same endpoint the dashboard
+  // itself and the Day-wise Sales & Collection Target already use - see
+  // handleSrepSummaryGet_() in Code.gs) and overwrites MONTHLY_TARGET_LTR/
+  // COLLECTION_TARGET_RS above with whatever the owner has entered there
+  // for "Anandh" this month. planSalesLtr/planCollectionRs already fall
+  // back to SREP_DEFAULT_PLAN_["Anandh"] server-side when the owner
+  // hasn't saved a Plan for this month yet, so this never leaves the
+  // target blank/zero - it just starts at the same default this file used
+  // to hardcode, and now updates itself the moment the owner saves a real
+  // number. Polled every LIVE_OVERLAY_POLL_MS alongside fetchLiveOverlay_
+  // (see proceedAfterLogin() further below) so a same-day Plan edit shows
+  // up without the DSR having to reopen the app. Added 2 Dec 2026, rolled
+  // out to every DSR app from Arun's pilot build.
+  function fetchSrepPlanTarget_() {
+    if (!apiConfigured()) return;
+    var d = new Date();
+    var yyyymm = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0");
+    fetch(ORDERS_API_URL + "?type=srepSummary&month=" + encodeURIComponent(yyyymm) + "&_ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok || !data.rows) return;
+        var mine = null;
+        for (var i = 0; i < data.rows.length; i++) {
+          if (data.rows[i].label === "Anandh") { mine = data.rows[i]; break; }
+        }
+        if (!mine) return;
+        var changed = false;
+        if (mine.planSalesLtr !== null && mine.planSalesLtr !== undefined && Number(mine.planSalesLtr) !== MONTHLY_TARGET_LTR) {
+          MONTHLY_TARGET_LTR = Number(mine.planSalesLtr);
+          changed = true;
+        }
+        if (mine.planCollectionRs !== null && mine.planCollectionRs !== undefined && Number(mine.planCollectionRs) !== COLLECTION_TARGET_RS) {
+          COLLECTION_TARGET_RS = Number(mine.planCollectionRs);
+          changed = true;
+        }
+        if (!changed) return;
+        if (typeof renderOrdersAndTarget === "function") renderOrdersAndTarget();
+        if (typeof renderCollection === "function") renderCollection();
+        if (typeof renderCollectionHealth === "function") renderCollectionHealth();
+      })
+      .catch(function () { /* keep showing whatever target is already set */ });
+  }
 
   // Orders backend — a Google Apps Script Web App URL (ends in /exec) backed by a Google
   // Sheet. Works with no claude.ai login, so it's usable by any DSR opening this link on
@@ -3808,6 +3927,9 @@
         // (see renderCollectionHealth() below), not just the Sales side -
         // added 23 Sep 2026.
         if (collectionChanged && typeof renderCollectionHealth === "function") renderCollectionHealth();
+        // Outstanding strip (added 2 Dec 2026) depends on liveCollectionMonth
+        // too - see renderOutstandingStrip_() near the Dealer Targets code.
+        if (collectionChanged && typeof renderOutstandingStrip_ === "function") renderOutstandingStrip_();
       }
     }
     // Sales' own "MB" was briefly read from data.sales HERE (Tally-based,
@@ -3862,6 +3984,9 @@
         }
         if (salesLiveChanged && typeof renderOrdersAndTarget === "function") renderOrdersAndTarget();
         if ((salesLiveChanged || healthChanged) && typeof renderCollectionHealth === "function") renderCollectionHealth();
+        // Outstanding strip (added 2 Dec 2026) depends on liveSalesMonthRs
+        // too - see renderOutstandingStrip_() near the Dealer Targets code.
+        if (healthChanged && typeof renderOutstandingStrip_ === "function") renderOutstandingStrip_();
       }
     }
     // Dormant dealers, added 18 Sep 2026 - same rule built on the manager
@@ -6323,9 +6448,15 @@
         }
         lastDealerTargetsData_ = data.dealers || [];
         renderDealerTargets_();
+        renderDealerTargetsBalanceTotal_();
         renderDealerTargetsBalance_();
         renderBeatPlan_();
         renderTodaysPlan_();
+        // Added 2 Dec 2026, alongside the 3 new panels above - all three
+        // reuse this same lastDealerTargetsData_ fetch, no extra calls.
+        if (typeof renderTop5_ === "function") renderTop5_();
+        if (typeof renderOutstandingStrip_ === "function") renderOutstandingStrip_();
+        if (typeof renderDealerWise_ === "function") renderDealerWise_();
       })
       .catch(function () {
         if (dealerTargetsListEl) dealerTargetsListEl.innerHTML = '<div class="task-empty-note">Could not reach the server.</div>';
@@ -6333,6 +6464,64 @@
         if (beatPlanListEl) beatPlanListEl.innerHTML = '<div class="task-empty-note">Could not reach the server.</div>';
         if (todaysPlanStripEl) todaysPlanStripEl.innerHTML = '<div class="task-empty-note">Could not reach the server.</div>';
       });
+  }
+
+  // Total summary card - see the HTML comment above
+  // #dealerTargetsBalanceTotal for the full feature. Same
+  // target-strip-row/target-chip markup as each per-dealer card just
+  // below, summed over every dealer that has a Sales Target and/or
+  // Collection Plan set this month (same filter renderDealerTargets
+  // Balance_() uses for its own rows, so the two totals always match).
+  function renderDealerTargetsBalanceTotal_() {
+    var el = document.getElementById("dealerTargetsBalanceTotal");
+    if (!el) return;
+    var rows = lastDealerTargetsData_.filter(function (d) {
+      return (d.salesTargetLtr !== null && d.salesTargetLtr !== undefined) ||
+        (d.collectionPlanRs !== null && d.collectionPlanRs !== undefined);
+    });
+    if (!rows.length) { el.innerHTML = ""; return; }
+    var targetLtr = 0, salesLtr = 0, haveSalesTarget = false;
+    var planRs = 0, collectedRs = 0, havePlan = false;
+    for (var i = 0; i < rows.length; i++) {
+      var d = rows[i];
+      if (d.salesTargetLtr !== null && d.salesTargetLtr !== undefined) {
+        haveSalesTarget = true;
+        targetLtr += Number(d.salesTargetLtr) || 0;
+        salesLtr += (d.salesLtr === null || d.salesLtr === undefined) ? 0 : Number(d.salesLtr);
+      }
+      if (d.collectionPlanRs !== null && d.collectionPlanRs !== undefined) {
+        havePlan = true;
+        planRs += Number(d.collectionPlanRs) || 0;
+        collectedRs += (d.collectedRs === null || d.collectedRs === undefined) ? 0 : Number(d.collectedRs);
+      }
+    }
+    var salesRow = "", collectionRow = "";
+    if (haveSalesTarget) {
+      var balanceLtr = targetLtr - salesLtr;
+      salesRow = '<div class="target-strip-row">' +
+        '<div class="target-chip">Target <b>' + formatNum(targetLtr) + ' Ltr</b></div>' +
+        '<div class="target-chip">Sales <b>' + formatNum(salesLtr) + ' Ltr</b></div>' +
+        (balanceLtr <= 0
+          ? '<div class="target-chip balance-met">Balance To Do <b>Target reached (+' + formatNum(Math.abs(balanceLtr)) + ' Ltr)</b></div>'
+          : '<div class="target-chip">Balance To Do <b>' + formatNum(balanceLtr) + ' Ltr</b></div>') +
+        '</div>';
+    }
+    if (havePlan) {
+      var balanceRs = planRs - collectedRs;
+      collectionRow = '<div class="target-strip-row" style="margin-top:6px;">' +
+        '<div class="target-chip">Collection Plan <b>' + fmtMoney_(planRs) + '</b></div>' +
+        '<div class="target-chip">Collected <b>' + fmtMoney_(collectedRs) + '</b></div>' +
+        (balanceRs <= 0
+          ? '<div class="target-chip balance-met">Balance To Do <b>Target reached (+' + fmtMoney_(Math.abs(balanceRs)) + ')</b></div>'
+          : '<div class="target-chip">Balance To Do <b>' + fmtMoney_(balanceRs) + '</b></div>') +
+        '</div>';
+    }
+    el.className = "target-strip";
+    el.style.marginBottom = "12px";
+    el.innerHTML = '<div>' +
+      '<div style="font-weight:700;font-size:13px;margin-bottom:4px;">TOTAL — All Dealers (' + rows.length + ')</div>' +
+      salesRow + collectionRow +
+      '</div>';
   }
 
   function renderDealerTargetsBalance_() {
@@ -6381,6 +6570,197 @@
         '</div>';
     }
     dealerTargetsBalanceListEl.innerHTML = html;
+  }
+
+  // ===== Top 5 (added 2 Dec 2026, rolled out to every DSR app) - see
+  // the HTML comment above #top5Details for the full feature. "Items
+  // sold" is the only mode that needs its own fetch
+  // (lastTopItemsForDsr_/fetchTopItemsForDsr_); the two "Top customers"
+  // modes just re-sort lastDealerTargetsData_ (already fetched for the
+  // panels above) on every render. =====
+  var top5TypeSelectEl = document.getElementById("top5TypeSelect");
+  var top5ListEl = document.getElementById("top5List");
+  var top5DetailsEl = document.getElementById("top5Details");
+  var lastTopItemsForDsr_ = [];
+  var top5ItemsFetched_ = false;
+  function fetchTopItemsForDsr_() {
+    if (!apiConfigured() || !top5ListEl) return;
+    var month = currentMonthKeyISO_();
+    var dsrLong = document.getElementById("dsrName").value || "";
+    fetch(ORDERS_API_URL + "?type=topItemsForDsr&month=" + encodeURIComponent(month) + "&dsrName=" + encodeURIComponent(dsrLong) + "&_ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        top5ItemsFetched_ = true;
+        lastTopItemsForDsr_ = (data && data.ok && data.topItems) ? data.topItems : [];
+        renderTop5_();
+      })
+      .catch(function () { /* leave whatever was last shown */ });
+  }
+  function renderTop5_() {
+    if (!top5ListEl) return;
+    var mode = top5TypeSelectEl ? top5TypeSelectEl.value : "items";
+    var rows = [];
+    if (mode === "items") {
+      if (!top5ItemsFetched_) { top5ListEl.innerHTML = '<div class="task-empty-note">Loading…</div>'; return; }
+      rows = lastTopItemsForDsr_.map(function (it) { return { label: it.name, value: formatNum(it.ltr) + " Ltr" }; });
+    } else if (mode === "customersSales") {
+      rows = lastDealerTargetsData_.slice()
+        .filter(function (d) { return d.salesLtr !== null && d.salesLtr !== undefined && d.salesLtr > 0; })
+        .sort(function (a, b) { return b.salesLtr - a.salesLtr; })
+        .slice(0, 5)
+        .map(function (d) { return { label: d.dealer, value: formatNum(d.salesLtr) + " Ltr" }; });
+    } else if (mode === "customersCollection") {
+      rows = lastDealerTargetsData_.slice()
+        .filter(function (d) { return d.collectedRs !== null && d.collectedRs !== undefined && d.collectedRs > 0; })
+        .sort(function (a, b) { return b.collectedRs - a.collectedRs; })
+        .slice(0, 5)
+        .map(function (d) { return { label: d.dealer, value: fmtMoney_(d.collectedRs) }; });
+    }
+    if (!rows.length) { top5ListEl.innerHTML = '<div class="task-empty-note">No data yet this month.</div>'; return; }
+    var html = "";
+    for (var i = 0; i < rows.length; i++) {
+      html += '<div class="target-strip-row" style="margin-bottom:6px;">' +
+        '<div class="target-chip" style="flex:1 1 auto;">' + (i + 1) + '. ' + escapeHtml_(rows[i].label) + ' <b>' + rows[i].value + '</b></div>' +
+        '</div>';
+    }
+    top5ListEl.className = "target-strip";
+    top5ListEl.innerHTML = html;
+  }
+  if (top5TypeSelectEl) top5TypeSelectEl.addEventListener("change", function () { renderTop5_(); });
+  if (top5DetailsEl) {
+    top5DetailsEl.addEventListener("toggle", function () {
+      if (top5DetailsEl.open && !top5ItemsFetched_) fetchTopItemsForDsr_();
+      renderTop5_();
+    });
+  }
+
+  // ===== Outstanding: Opening/Sales/Collection/Closing (added 2 Dec
+  // 2026, rolled out to every DSR app) - see the HTML comment above
+  // #outstandingDetails for the full feature. Entirely client-side -
+  // called again from the live-overlay handlers below (applyLiveOverlay_)
+  // whenever liveSalesMonthRs/liveCollectionMonth change, and from
+  // fetchDealerTargets_() above whenever lastDealerTargetsData_
+  // refreshes. =====
+  var outstandingStripEl = document.getElementById("outstandingStrip");
+  function renderOutstandingStrip_() {
+    if (!outstandingStripEl) return;
+    if (!lastDealerTargetsData_.length) { outstandingStripEl.innerHTML = '<div class="task-empty-note">Loading…</div>'; return; }
+    var opening = 0;
+    for (var i = 0; i < lastDealerTargetsData_.length; i++) {
+      var d = lastDealerTargetsData_[i];
+      if (d.overallOutstandingRs !== null && d.overallOutstandingRs !== undefined) opening += Number(d.overallOutstandingRs) || 0;
+    }
+    if (typeof liveSalesMonthRs === "undefined" || typeof liveCollectionMonth === "undefined" || liveSalesMonthRs === null || liveCollectionMonth === null) {
+      outstandingStripEl.innerHTML = '<div class="task-empty-note">Waiting for live Sales/Collection…</div>';
+      return;
+    }
+    // liveSalesMonthRs is Tally's own raw item AMOUNT total, which on this
+    // company's Tally setup is pre-GST/basic value (GST posted as its own
+    // separate CGST/SGST ledger lines, confirmed in tally_live_watcher.py -
+    // see fetch_sales()'s own big comment block) - NOT the bill/invoice
+    // total. Opening/Collection/Closing here are all real ledger balances,
+    // which ARE tax-inclusive, so Sales has to be grossed up by the same
+    // flat GST_RATE_PCT already used everywhere else in this app for a
+    // pre-GST -> incl-GST figure (see "Rate incl GST" above) for
+    // Opening + Sales - Collection = Closing to reconcile correctly (same
+    // fix made on Arun's pilot build 2 Dec 2026, confirmed against a real
+    // Tally voucher: pre-tax item total vs. the real bill total).
+    var sales = Math.round((liveSalesMonthRs || 0) * (1 + GST_RATE_PCT / 100));
+    var collection = liveCollectionMonth || 0;
+    var closing = opening + sales - collection;
+    outstandingStripEl.className = "target-strip";
+    outstandingStripEl.innerHTML = '<div class="target-strip-row">' +
+      '<div class="target-chip">Opening <b>' + fmtMoney_(opening) + '</b></div>' +
+      '<div class="target-chip">Sales <b>' + fmtMoney_(sales) + '</b></div>' +
+      '<div class="target-chip">Collection <b>' + fmtMoney_(collection) + '</b></div>' +
+      '<div class="target-chip">Closing <b>' + fmtMoney_(closing) + '</b></div>' +
+      '</div>';
+  }
+
+  // ===== Dealer wise Sales & Collection (added 2 Dec 2026, rolled out to
+  // every DSR app) - see the HTML comment above #dealerWiseDetails for
+  // the full feature. Current month reuses lastDealerTargetsData_ (no new
+  // call); a past month fetches ?type=dealerSalesCollectionHistory once
+  // per month picked, cached in dealerWiseHistoryCache_ so re-picking an
+  // already-seen month needs no second call. =====
+  var dealerWiseMonthSelectEl = document.getElementById("dealerWiseMonthSelect");
+  var dealerWiseListEl = document.getElementById("dealerWiseList");
+  var dealerWiseDetailsEl = document.getElementById("dealerWiseDetails");
+  var DEALER_WISE_EARLIEST_MONTH_KEY_ = "2026-10"; // this project's earliest live-tracked month (same floor as the S.REP panel)
+  var dealerWiseHistoryCache_ = {};
+  function populateDealerWiseMonthSelect_() {
+    if (!dealerWiseMonthSelectEl || dealerWiseMonthSelectEl.options.length) return;
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth() + 1;
+    var html = "";
+    for (var i = 0; i < 24; i++) {
+      var key = y + "-" + String(m).padStart(2, "0");
+      if (key < DEALER_WISE_EARLIEST_MONTH_KEY_) break;
+      var label = new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short", year: "numeric" });
+      html += '<option value="' + key + '">' + label + '</option>';
+      m--; if (m === 0) { m = 12; y--; }
+    }
+    dealerWiseMonthSelectEl.innerHTML = html;
+  }
+  function fetchDealerWiseForMonth_(monthKey) {
+    if (!dealerWiseListEl) return;
+    if (monthKey === currentMonthKeyISO_()) { renderDealerWise_(); return; } // reuse lastDealerTargetsData_, no new call
+    if (dealerWiseHistoryCache_[monthKey]) { renderDealerWise_(); return; }
+    if (!apiConfigured()) return;
+    dealerWiseListEl.innerHTML = '<div class="task-empty-note">Loading…</div>';
+    fetch(ORDERS_API_URL + "?type=dealerSalesCollectionHistory&month=" + encodeURIComponent(monthKey) + "&dsrName=" + encodeURIComponent(DSR_SHORT_NAME) + "&_ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        dealerWiseHistoryCache_[monthKey] = (data && data.ok && data.dealers) ? data.dealers : [];
+        renderDealerWise_();
+      })
+      .catch(function () { dealerWiseListEl.innerHTML = '<div class="task-empty-note">Could not reach the server.</div>'; });
+  }
+  function renderDealerWise_() {
+    if (!dealerWiseListEl || !dealerWiseMonthSelectEl || !dealerWiseMonthSelectEl.value) return;
+    var monthKey = dealerWiseMonthSelectEl.value;
+    var rows;
+    if (monthKey === currentMonthKeyISO_()) {
+      rows = lastDealerTargetsData_.map(function (d) {
+        return { dealer: d.dealer, salesLtr: d.salesLtr, collectionRs: d.collectedRs };
+      });
+    } else {
+      rows = dealerWiseHistoryCache_[monthKey];
+      if (!rows) { dealerWiseListEl.innerHTML = '<div class="task-empty-note">Loading…</div>'; return; }
+    }
+    // Added 2 Dec 2026 (owner: "SHOW DATA IF SALES OR COLLECTION HAS
+    // NUMBER IF BOTH ZERO DO NOT SHOW") - a dealer with nothing on either
+    // side this month is just noise in a list meant to show activity.
+    rows = rows.filter(function (r) {
+      var s = (r.salesLtr === null || r.salesLtr === undefined) ? 0 : Number(r.salesLtr);
+      var c = (r.collectionRs === null || r.collectionRs === undefined) ? 0 : Number(r.collectionRs);
+      return s !== 0 || c !== 0;
+    });
+    rows = rows.slice().sort(function (a, b) { return String(a.dealer).localeCompare(String(b.dealer)); });
+    if (!rows.length) { dealerWiseListEl.innerHTML = '<div class="task-empty-note">No dealer has Sales or Collection this month yet.</div>'; return; }
+    var html = "";
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var sLtr = (r.salesLtr === null || r.salesLtr === undefined) ? "—" : formatNum(r.salesLtr) + " Ltr";
+      var cRs = (r.collectionRs === null || r.collectionRs === undefined) ? "—" : fmtMoney_(r.collectionRs);
+      html += '<div class="target-strip-row" style="margin-bottom:6px;">' +
+        '<div class="target-chip" style="flex:1 1 auto;">' + escapeHtml_(r.dealer) + '</div>' +
+        '<div class="target-chip">Sales <b>' + sLtr + '</b></div>' +
+        '<div class="target-chip">Collection <b>' + cRs + '</b></div>' +
+        '</div>';
+    }
+    dealerWiseListEl.className = "target-strip";
+    dealerWiseListEl.innerHTML = html;
+  }
+  if (dealerWiseMonthSelectEl) {
+    dealerWiseMonthSelectEl.addEventListener("change", function () { fetchDealerWiseForMonth_(dealerWiseMonthSelectEl.value); });
+  }
+  if (dealerWiseDetailsEl) {
+    dealerWiseDetailsEl.addEventListener("toggle", function () {
+      if (!dealerWiseDetailsEl.open) return;
+      populateDealerWiseMonthSelect_();
+      fetchDealerWiseForMonth_(dealerWiseMonthSelectEl.value);
+    });
   }
 
   // Beat Plan - added 11 Oct 2026 (owner: "need beat wise plan if monday
@@ -6996,8 +7376,10 @@
       startLoginHeartbeat();
       initOrders();
       fetchLiveOverlay_();
+      fetchSrepPlanTarget_(); // added 2 Dec 2026 - see its own comment above
       checkLastMonthReport_();
       setInterval(fetchLiveOverlay_, LIVE_OVERLAY_POLL_MS);
+      setInterval(fetchSrepPlanTarget_, LIVE_OVERLAY_POLL_MS);
       // Bank Deposit - added 23 Oct 2026. A DSR-entered log, not live Tally
       // data, so no repeat poll like fetchLiveOverlay_() above - just once
       // on login, plus a re-fetch after every save and on the panel's own
