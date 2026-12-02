@@ -3257,16 +3257,19 @@
         </div>
       </div>
       <p class="po-tag-note">Orders placed here are tagged as placed by you on the DSR's behalf, so they're never confused with one the DSR placed themselves.</p>
-      <!-- "Today's orders" for the selected DSR, added 2 Dec 2026 - the
+      <!-- "This month's orders" for the selected DSR, added 2 Dec 2026 - the
            owner asked whether this panel can view/copy-to-WhatsApp/edit/
            delete an order once placed (same as the DSR's own "Today's
-           Orders" list in their app). Shows EVERY order logged today for
-           the selected DSR, not just ones placed from this panel - a DSR-
-           placed order looks the same here except its own order text has
-           no "(Placed via Dashboard by ...)" tag line, visible via View. -->
+           Orders" list in their app), then widened the same day to the
+           whole current month ("YES FOR THIS MONTH ONLY NOT PREIVOUS
+           MONTH NEEDED") rather than just today. Shows EVERY order logged
+           this month for the selected DSR, not just ones placed from this
+           panel - a DSR-placed order looks the same here except its own
+           order text has no "(Placed via Dashboard by ...)" tag line,
+           visible via View. -->
       <div class="po-orders-section" id="poOrdersSection" hidden>
         <div class="po-orders-heading">
-          <span id="poOrdersHeadingText">Today's orders</span>
+          <span id="poOrdersHeadingText">This month's orders</span>
           <button type="button" class="po-link-btn" id="poOrdersRefreshBtn">Refresh</button>
         </div>
         <div id="poOrdersList"></div>
@@ -13799,11 +13802,12 @@
   var po_dealerBlocked = false;
   var po_currentDsrShort = null; // e.g. "Arun" - matches DSRS[].name
   var po_loadToken = 0;   // bumped on every DSR switch so a slow, stale fetch can never overwrite a newer selection
-  // "Today's orders" + view/edit/delete, added 2 Dec 2026 - see the HTML
-  // comment above #poOrdersSection for the full feature.
-  var po_todaysOrders = [];      // every order (DSR-placed or manager-placed) logged today for the selected DSR
+  // "This month's orders" + view/edit/delete, added 2 Dec 2026, widened
+  // the same day from today-only - see the HTML comment above
+  // #poOrdersSection for the full feature.
+  var po_todaysOrders = [];      // every order (DSR-placed or manager-placed) logged THIS MONTH for the selected DSR - name kept as-is, see po_fetchTodaysOrders_()'s own comment
   var po_ordersLoadToken = 0;    // same stale-fetch guard as po_loadToken, for the orders-list fetch
-  var po_editingOrderId = null;  // non-null while editing a past order picked from "Today's orders"
+  var po_editingOrderId = null;  // non-null while editing a past order picked from "This month's orders"
   var po_editingOrderMeta = null; // {dateKey, monthKey} of the order being edited - needed for the "update" save payload
 
   function po_hasNum(v) { return v !== undefined && v !== null && v !== "" && !isNaN(v); }
@@ -13811,6 +13815,18 @@
     var n = Number(v);
     if (isNaN(n)) return String(v);
     return n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  }
+  // Added 2 Dec 2026 alongside the "this month's orders" widening (see
+  // po_fetchTodaysOrders_() below) - a plain "dd Mon" label (e.g.
+  // "28 Nov") for an order-row's date when it isn't today, from its own
+  // "yyyy-MM-dd" dateKey string (no Date-object timezone parsing needed).
+  function po_shortDateLabel_(dateKey) {
+    var parts = String(dateKey || "").split("-");
+    if (parts.length !== 3) return dateKey || "";
+    var names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var mi = parseInt(parts[1], 10) - 1;
+    if (mi < 0 || mi > 11) return dateKey;
+    return parseInt(parts[2], 10) + " " + names[mi];
   }
   function po_todayISO() {
     var d = new Date();
@@ -14296,12 +14312,29 @@
     if (box) box.hidden = true;
   }
 
-  // ---- "Today's orders" for the selected DSR - view / edit / delete.
-  // Reuses the exact same unauthenticated GET the DSR apps themselves call
-  // (?dsrName=<full>&date=<today>&month=<thisMonth>), which already
-  // returns each order's id/dealer/items/orderText/totalLtr/deliveryDate/
-  // dateKey/monthKey - see handleOrdersGet_() in Code.gs - so nothing new
-  // was needed on the backend for this either. ----
+  // ---- "This month's orders" for the selected DSR - view / edit / delete.
+  //
+  // Widened 2 Dec 2026, owner's follow-up ("YES FOR THIS MONTH ONLY NOT
+  // PREIVOUS MONTH NEEDED", after being asked whether this list should
+  // show more than just today) - was strictly today only (via the
+  // dateKey-equality `todaysOrders` field), now every order logged this
+  // calendar month for the selected DSR, still excluding previous months.
+  // No backend change needed: reuses the SAME unauthenticated GET the DSR
+  // apps' own "Past Orders" search already calls, just with
+  // historyFrom/historyTo pinned to the 1st of this month through today
+  // instead of a DSR-picked date range - see handleOrdersGet_() in
+  // Code.gs's historyOrders block. historyOrders rows have the identical
+  // shape todaysOrders rows did (id/dealer/items/orderText/totalLtr/
+  // deliveryDate/dateKey/monthKey), so po_renderTodaysOrders_()/
+  // po_viewOrder_()/po_loadOrderForEdit_()/po_deleteOrderConfirm_() below
+  // needed no changes at all - only this fetch's query params and the
+  // response field it reads changed. po_todaysOrders (the variable name)
+  // and every function/comment below mentioning "today(')s orders" still
+  // uses that original name/wording in places - left as-is rather than a
+  // sweeping rename, since it's purely cosmetic and every reference still
+  // means exactly the same thing: "this panel's own list of orders for
+  // the selected DSR, for view/edit/delete" - just a wider date window
+  // than the name literally says.
   function po_fetchTodaysOrders_(dsrShort) {
     var section = document.getElementById("poOrdersSection");
     var headingText = document.getElementById("poOrdersHeadingText");
@@ -14313,25 +14346,28 @@
       return;
     }
     if (section) section.hidden = false;
-    if (headingText) headingText.textContent = "Loading today's orders for " + dsrShort + "…";
+    if (headingText) headingText.textContent = "Loading this month's orders for " + dsrShort + "…";
     var myToken = ++po_ordersLoadToken;
     var today = po_todayISO();
+    var monthStart = today.slice(0, 7) + "-01";
     var url = ORDERS_API_URL + "?dsrName=" + encodeURIComponent(dsrRow.dsrName) +
-      "&date=" + encodeURIComponent(today) + "&month=" + encodeURIComponent(today.slice(0, 7)) + "&_ts=" + Date.now();
+      "&date=" + encodeURIComponent(today) + "&month=" + encodeURIComponent(today.slice(0, 7)) +
+      "&historyFrom=" + encodeURIComponent(monthStart) + "&historyTo=" + encodeURIComponent(today) +
+      "&_ts=" + Date.now();
     fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (res) {
       if (myToken !== po_ordersLoadToken) return;
       if (res && res.ok) {
-        po_todaysOrders = res.todaysOrders || [];
-        if (headingText) headingText.textContent = "Today's orders for " + dsrShort + (po_todaysOrders.length ? " (" + po_todaysOrders.length + ")" : "");
+        po_todaysOrders = res.historyOrders || [];
+        if (headingText) headingText.textContent = "This month's orders for " + dsrShort + (po_todaysOrders.length ? " (" + po_todaysOrders.length + ")" : "");
       } else {
         po_todaysOrders = [];
-        if (headingText) headingText.textContent = "Couldn't load today's orders for " + dsrShort + ".";
+        if (headingText) headingText.textContent = "Couldn't load this month's orders for " + dsrShort + ".";
       }
       po_renderTodaysOrders_();
     }).catch(function () {
       if (myToken !== po_ordersLoadToken) return;
       po_todaysOrders = [];
-      if (headingText) headingText.textContent = "Couldn't load today's orders for " + dsrShort + " — check connection.";
+      if (headingText) headingText.textContent = "Couldn't load this month's orders for " + dsrShort + " — check connection.";
       po_renderTodaysOrders_();
     });
   }
@@ -14340,17 +14376,23 @@
     var listEl = document.getElementById("poOrdersList");
     if (!listEl) return;
     if (!po_todaysOrders.length) {
-      listEl.innerHTML = '<p class="po-empty-note">No orders logged today yet.</p>';
+      listEl.innerHTML = '<p class="po-empty-note">No orders logged this month yet.</p>';
       return;
     }
+    // Row now spans the whole month (not just today, see
+    // po_fetchTodaysOrders_() above), so a bare time ("06:23 pm") is
+    // ambiguous about which day - prefix a short date for anything other
+    // than today; today's own rows keep the plain time-only look.
+    var todayKey = po_todayISO();
     listEl.innerHTML = po_todaysOrders.map(function (o) {
       var timeLabel = "";
       try { timeLabel = new Date(o.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }); } catch (e) { /* ignore */ }
+      var whenLabel = (o.dateKey && o.dateKey !== todayKey) ? (po_shortDateLabel_(o.dateKey) + ", " + timeLabel) : timeLabel;
       return (
         '<div class="po-order-row">' +
           '<span>' +
             '<div class="po-order-row-name">' + po_escapeHtml(o.dealer || "—") + "</div>" +
-            '<div class="po-order-row-meta">' + po_escapeHtml(timeLabel) + " · " + po_formatNum(o.totalLtr || 0) + " Ltr</div>" +
+            '<div class="po-order-row-meta">' + po_escapeHtml(whenLabel) + " · " + po_formatNum(o.totalLtr || 0) + " Ltr</div>" +
           "</span>" +
           '<span class="po-order-row-actions">' +
             '<button type="button" class="po-icon-btn" data-po-order-action="view" data-po-order-id="' + po_escapeHtml(o.id) + '">View</button>' +
