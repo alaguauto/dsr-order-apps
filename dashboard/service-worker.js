@@ -52,7 +52,28 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() =>
-        caches.match(event.request).then((cached) => cached || caches.match(CORE_ASSET))
+        // Bug fix, 2 Dec 2026: this used to fall back to CORE_ASSET (this
+        // dashboard's OWN page) for ANY failed GET, not just a page
+        // navigation. That's correct for opening the installed PWA while
+        // offline (this fallback's entire original purpose, see the
+        // top-of-file comment) - but wrong for a page-initiated fetch() to
+        // an unrelated resource, e.g. the "Place Order" panel's own
+        // cross-folder fetch of a DSR app's own index.html (added 2 Dec
+        // 2026, see dashboard/index.html's po_fetchCatalogHtml_()). A
+        // flaky connection on that one fetch used to get silently handed
+        // this dashboard's own page back instead - which then failed to
+        // parse as a DSR's item catalog - or, before CORE_ASSET's own
+        // cache entry even existed yet, surfaced as a bare "Failed to
+        // fetch" with no clue why. Now a failed GET is only ever answered
+        // from ITS OWN prior cache entry (same request, same URL) and the
+        // CORE_ASSET app-shell fallback applies only to an actual page
+        // navigation - every other failed GET genuinely fails instead of
+        // silently returning the wrong content.
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') return caches.match(CORE_ASSET);
+          return Response.error();
+        })
       )
   );
 });

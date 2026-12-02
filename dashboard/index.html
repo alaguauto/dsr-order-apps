@@ -1250,6 +1250,71 @@
   .folder-daybook-table td:nth-child(3), .folder-daybook-table th:nth-child(3) {
     white-space: nowrap;
   }
+
+  /* ===================================================================
+     "Place Order (on behalf of DSR)" - added 2 Dec 2026, Area Manager
+     only (see #captureDsrPlaceOrder's own HTML comment for the full
+     feature). All classes below are prefixed "po-" (Place Order) and are
+     NOT shared with any existing style on this page, by design - this
+     panel ports the DSR apps' own order-slip screen (order-slip-
+     template.html) so its item list/scheme badges/dealer search look and
+     behave exactly like the DSR's own app, rather than reusing this
+     dashboard's own unrelated card styles. */
+  .po-field-row { display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 18px 4px; align-items: flex-end; }
+  .po-field { display: flex; flex-direction: column; gap: 3px; }
+  .po-field label { font-size: 11px; color: var(--ink-muted); }
+  .po-field select, .po-field input[type="date"] { font-size: 12.5px; padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-family: inherit; }
+  .po-dealer-wrap { position: relative; }
+  .po-dealer-wrap input { font-size: 12.5px; padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-family: inherit; width: 220px; max-width: 60vw; }
+  .po-dealer-dropdown { position: absolute; left: 0; top: calc(100% + 4px); width: 300px; max-width: 85vw; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); max-height: 240px; overflow-y: auto; z-index: 7; }
+  .po-dealer-row { padding: 8px 12px; font-size: 12.5px; cursor: pointer; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .po-dealer-row:first-child { border-top: none; }
+  .po-dealer-row:hover { background: var(--surface-2); }
+  .po-dealer-empty { padding: 10px 12px; font-size: 12px; color: var(--ink-muted); }
+  .po-dealer-note { padding: 2px 18px 0; font-size: 11.5px; min-height: 14px; }
+  .po-note-outstanding { color: var(--ink-secondary); }
+  .po-note-blocked { color: var(--warn); font-weight: 700; }
+  .po-status { padding: 8px 18px; font-size: 12.5px; color: var(--ink-muted); }
+  .po-status.po-status-error { color: var(--warn); }
+  .po-search-row { padding: 6px 18px 0; }
+  .po-search-row input { font-size: 12.5px; padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-family: inherit; width: 100%; max-width: 320px; box-sizing: border-box; }
+  .po-item-list { padding: 10px 18px 0; }
+  .po-item-group { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+  .po-item-group-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; cursor: pointer; background: var(--surface-2); font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .po-item-group-count { font-weight: 500; color: var(--ink-muted); }
+  .po-item-group-badge { font-size: 10.5px; font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 20px; padding: 2px 8px; margin-right: 6px; }
+  .po-item-group-caret { width: 16px; height: 16px; transition: transform 0.15s; flex-shrink: 0; }
+  .po-item-group-header.po-open .po-item-group-caret { transform: rotate(180deg); }
+  .po-item-group-body { display: none; }
+  .po-item-group-header.po-open + .po-item-group-body { display: block; }
+  .po-item-row { padding: 10px 12px; border-top: 1px solid var(--border); }
+  .po-item-row.po-has-qty { background: var(--accent-soft-lt); }
+  .po-item-row.po-over-stock { background: var(--warn-soft); }
+  .po-item-name { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .po-item-subline { font-size: 10.5px; color: var(--ink-muted); margin-top: 1px; }
+  .po-item-values { font-size: 11px; color: var(--ink-secondary); margin-top: 3px; }
+  .po-val-sep { margin: 0 5px; color: var(--ink-muted); }
+  .po-val-stock.po-low-stock { color: var(--warn); font-weight: 700; }
+  .po-scheme-badge { font-size: 10.5px; font-weight: 700; color: var(--accent); margin-top: 3px; }
+  .po-stock-warn { font-size: 10.5px; color: var(--warn); font-weight: 700; margin-top: 3px; }
+  .po-item-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; }
+  .po-unit-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .po-unit-toggle-btn { font-size: 10.5px; padding: 5px 8px; border: none; background: var(--surface); color: var(--ink-secondary); cursor: pointer; font-family: inherit; }
+  .po-unit-toggle-btn.po-active { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .po-qty-control { display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .po-qty-control button { width: 28px; height: 28px; border: none; background: var(--surface-2); color: var(--ink); font-size: 15px; cursor: pointer; }
+  .po-qty-control input { width: 44px; height: 28px; border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); text-align: center; font-size: 12.5px; background: var(--surface); color: var(--ink); -moz-appearance: textfield; }
+  .po-summary-strip { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 18px; }
+  .po-summary-chip { font-size: 11.5px; padding: 5px 10px; border-radius: 20px; background: var(--surface-2); border: 1px solid var(--border); color: var(--ink-secondary); }
+  .po-summary-chip b { color: var(--ink); }
+  .po-actions-row { display: flex; align-items: center; gap: 10px; padding: 4px 18px 18px; flex-wrap: wrap; }
+  .po-confirm-btn { font-family: inherit; font-size: 13px; font-weight: 700; color: var(--accent-ink); background: var(--accent); border: none; border-radius: 10px; padding: 10px 18px; cursor: pointer; }
+  .po-confirm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .po-save-msg { font-size: 12px; }
+  .po-save-msg.po-ok { color: var(--good); }
+  .po-save-msg.po-err { color: var(--warn); }
+  .po-empty-note { padding: 10px 2px; color: var(--ink-muted); font-size: 12px; }
+  .po-tag-note { padding: 0 18px 8px; font-size: 11px; color: var(--ink-muted); }
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a4a44">
@@ -3060,6 +3125,84 @@
       </div>
       <p id="bdDashSearchError" hidden style="color:var(--warn);font-size:12px;margin:8px 0 0;"></p>
       <div id="bdDashSearchResults" style="margin-top:8px;"></div>
+    </div>
+  </details>
+</div>
+<!-- "Place Order (on behalf of DSR)" - added 2 Dec 2026, per the owner's
+     request ("add place order via dashboard as dsr wise that managers
+     need to put order so every time they telling SR to place so if any
+     option is there"). Scope locked in with the owner via three explicit
+     choices (2 Dec 2026):
+       1. WHO: Area Manager role ONLY (not Manager, not TNhead, not
+          Owner), restricted to that login's own AllowedAreas DSR list -
+          same restriction visibleDsrs_() already applies everywhere else
+          on this page. Gated in afterLogin_() below: hidden unless
+          role === 'Area Manager' (a plain === check, deliberately
+          narrower than isManagerRole_(), which also covers 'Manager' and
+          'TNhead' - see isManagerRole_()'s own declaration for why those
+          two stay out of this specific feature).
+       2. HOW: full item picker, matching the DSR's own order screen
+          (search, grouped item list, Case/Nos toggle, FOC scheme +
+          bulk-nett-price + scheme-nett-price badges, dealer search with
+          the same 90-day overdue order-block) - NOT a simplified
+          free-text qty box. Ported byte-for-byte from order-slip-
+          template.html's own, already-proven order-taking functions
+          (po_schemeText/po_bulkNetPriceText/po_schemeNettPriceText/
+          po_itemRowHtml/po_renderDealerNote/etc. below - "po_" prefixed
+          so nothing here can collide with or silently shadow any
+          same-named function already on this page, e.g. this page's own
+          unrelated todayISO()/renderSummary()).
+       3. TAGGING: every order placed from here is tagged in its own
+          orderText (there's no separate "placed by"/remark column in the
+          Orders sheet - see Code.gs's doPost "add" handler) so it's
+          never mistaken for one the DSR placed themselves, or risks
+          being placed again as a duplicate - see po_buildOrderText_()
+          below for the exact tag line appended.
+     Each DSR's item catalog (DEFAULT_ITEMS) and dealer roster
+     (DEFAULT_DEALERS) live only inside that DSR's own app (e.g.
+     arun/index.html), not in this dashboard - duplicating/hardcoding them
+     here would silently go stale every time the office updates an app's
+     catalog. Instead, po_loadCatalogForDsr_() below fetches that DSR's
+     own index.html same-origin (all DSR apps + this dashboard are served
+     from the same https://alaguauto.github.io/dsr-order-apps/ origin, so
+     this is a same-origin fetch, no CORS issue) and extracts its
+     DEFAULT_ITEMS/DEFAULT_DEALERS/GST_RATE_PCT straight out of the
+     fetched HTML text - always the real, current catalog, no separate
+     sync step to maintain. Saves through the exact same unauthenticated
+     ?action=add endpoint every DSR app itself already posts to
+     (ORDERS_API_URL, ORDERS sheet) - deliberately the same payload shape
+     saveOrder() in order-slip-template.html sends, so an order placed
+     here is indistinguishable from the DSR's own on every other screen
+     that reads the Orders sheet. -->
+<div id="captureDsrPlaceOrder">
+  <details class="dsr-row" id="placeOrderDetails">
+    <summary class="dsr-row-summary">
+      <span class="dsr-row-toggle" aria-hidden="true"></span>
+      <span class="dsr-row-headtext"><span class="card-name">Place Order (on behalf of DSR)</span>
+        <span class="card-territory">Pick a DSR below, then order exactly as they would</span></span>
+    </summary>
+    <div class="dsr-row-body">
+      <div class="po-field-row">
+        <span class="po-field"><label>DSR</label><select id="poDsrSelect"><option value="">Select DSR…</option></select></span>
+        <span class="po-field">
+          <label>Dealer</label>
+          <span class="po-dealer-wrap">
+            <input type="text" id="poDealerName" placeholder="Type or select dealer" autocomplete="off">
+            <div class="po-dealer-dropdown" id="poDealerDropdown" hidden></div>
+          </span>
+        </span>
+        <span class="po-field"><label>Delivery date</label><input type="date" id="poDeliveryDate"></span>
+      </div>
+      <div class="po-dealer-note" id="poDealerNote"></div>
+      <div class="po-status" id="poStatus">Pick a DSR above to load their item list.</div>
+      <div class="po-search-row" id="poSearchRow" hidden><input type="text" id="poItemSearch" placeholder="Search items…"></div>
+      <div class="po-item-list" id="poItemList"></div>
+      <div class="po-summary-strip" id="poSummaryStrip"></div>
+      <div class="po-actions-row">
+        <button type="button" class="po-confirm-btn" id="poConfirmBtn" disabled>Place order</button>
+        <span class="po-save-msg" id="poSaveMsg"></span>
+      </div>
+      <p class="po-tag-note">Orders placed here are tagged as placed by you on the DSR's behalf, so they're never confused with one the DSR placed themselves.</p>
     </div>
   </details>
 </div>
@@ -13479,6 +13622,642 @@
   }
 
   // ===================================================================
+  // "Place Order (on behalf of DSR)" - added 2 Dec 2026. See the big HTML
+  // comment above #captureDsrPlaceOrder for the full feature/scope. Every
+  // function/variable here is "po_"/"PO_" prefixed on purpose, so nothing
+  // in this block can collide with or silently shadow a same-named
+  // function/variable already declared elsewhere on this page (e.g. this
+  // page's own todayISO()/renderSummary() above, which do something
+  // different) - two same-named plain function declarations in one
+  // non-module script would otherwise have the second silently win.
+  var PO_DSR_FOLDER_ = {
+    "Prabha": "prabha", "Arun": "arun", "Nagaraj": "nagaraj", "Ajith": "ajith",
+    "Anandh": "anandh", "Madhu": "madhu", "AAA Direct": "aaadirect"
+  };
+  var PO_OUTSTANDING_WARN_DAYS_ = 90;
+  var po_items = [];      // current DSR's DEFAULT_ITEMS, once loaded from their own app
+  var po_dealers = [];    // current DSR's DEFAULT_DEALERS, once loaded
+  var po_gstRatePct = 18; // current DSR's GST_RATE_PCT, once loaded (falls back to 18 - every app's current value)
+  var po_qty = {};        // {itemId: qty}
+  var po_qtyUnit = {};    // {itemId: "nos"} - Case/Nos (loose) toggle, same convention as the DSR apps
+  var po_searchTerm = "";
+  var po_openGroupName;   // undefined = nothing open yet; "" = explicitly collapsed; a group name = that group open
+  var po_dealerBlocked = false;
+  var po_currentDsrShort = null; // e.g. "Arun" - matches DSRS[].name
+  var po_loadToken = 0;   // bumped on every DSR switch so a slow, stale fetch can never overwrite a newer selection
+
+  function po_hasNum(v) { return v !== undefined && v !== null && v !== "" && !isNaN(v); }
+  function po_formatNum(v) {
+    var n = Number(v);
+    if (isNaN(n)) return String(v);
+    return n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  }
+  function po_todayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function po_escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ---- Scheme / nett-price math - the same formulas as order-slip-
+  // template.html's schemeBlockCases/schemeText/bulkNetPriceText/
+  // bulkNetPriceBracket/schemeNettPriceText (see that file's own long
+  // comments for the full "why" behind each formula - not repeated here
+  // so the two copies' comments can't drift while the math stays
+  // identical). ----
+  function po_schemeBlockCases(it) {
+    if (!po_hasNum(it.nosPerUnit) || it.nosPerUnit <= 0) return null;
+    var paid = po_hasNum(it.schemePaid) ? it.schemePaid : 0;
+    var free = po_hasNum(it.schemeFree) ? it.schemeFree : 0;
+    if (paid <= 0 && free <= 0) return null;
+    return (paid + free) / it.nosPerUnit;
+  }
+  function po_schemeText(it, q) {
+    if (!po_hasNum(it.schemePaid) && !po_hasNum(it.schemeFree)) return "";
+    var paid = po_hasNum(it.schemePaid) ? it.schemePaid : 0;
+    var free = po_hasNum(it.schemeFree) ? it.schemeFree : 0;
+    var nos = po_hasNum(it.nosPerUnit) ? it.nosPerUnit : 0;
+    var blockCases = po_schemeBlockCases(it);
+    if (!blockCases || blockCases <= 1) {
+      if (q > 0) return (paid * q) + "+" + (free * q) + " FOC";
+      return paid + "+" + free + " FOC per " + it.unit;
+    }
+    if (q <= 0) return paid + "+" + free + " FOC per " + blockCases + " " + it.unit;
+    var blocks = Math.floor(q / blockCases);
+    if (blocks < 1) return "";
+    var leftoverCases = q - blocks * blockCases;
+    var leftoverPaidNos = leftoverCases * nos;
+    return (paid * blocks + leftoverPaidNos) + "+" + (free * blocks) + " FOC";
+  }
+  function po_bulkNetPriceText(it) {
+    if (!po_hasNum(it.bulkNetPrice) || !po_hasNum(it.bulkNetMinCases)) return "";
+    return "₹" + po_formatNum(it.bulkNetPrice) + " nett/pc at " + it.bulkNetMinCases + "+ " + it.unit;
+  }
+  function po_bulkNetPriceBracket(it, q) {
+    if (!po_hasNum(it.bulkNetPrice) || !po_hasNum(it.bulkNetMinCases)) return "";
+    if (q >= it.bulkNetMinCases) return " (Nett ₹" + po_formatNum(it.bulkNetPrice) + "/pc)";
+    return "";
+  }
+  function po_schemeNettPriceText(it) {
+    if (po_hasNum(it.schemeNettPriceOverride)) return "Scheme nett ₹" + po_formatNum(Math.round(it.schemeNettPriceOverride)) + "/pc incl GST";
+    if (!po_hasNum(it.schemePaid) && !po_hasNum(it.schemeFree)) return "";
+    if (!po_hasNum(it.rate)) return "";
+    var paid = po_hasNum(it.schemePaid) ? it.schemePaid : 0;
+    var free = po_hasNum(it.schemeFree) ? it.schemeFree : 0;
+    var total = paid + free;
+    if (total <= 0 || paid <= 0) return "";
+    var nettRateInclGst = (it.rate * (paid / total)) * (1 + po_gstRatePct / 100);
+    return "Scheme nett ₹" + po_formatNum(Math.round(nettRateInclGst)) + "/pc incl GST";
+  }
+  function po_ltrPerUnit(it) {
+    if (!po_hasNum(it.sizeLtr)) return null;
+    var nos = po_hasNum(it.nosPerUnit) ? it.nosPerUnit : 1;
+    return nos * it.sizeLtr;
+  }
+  function po_isNosEligible(it) {
+    return it.unit === "Case" && po_hasNum(it.nosPerUnit) && it.nosPerUnit > 1;
+  }
+  function po_rowMode(it) {
+    return (po_isNosEligible(it) && po_qtyUnit[it.id] === "nos") ? "nos" : "unit";
+  }
+  function po_rowUnitLabel(it, mode) {
+    return mode === "nos" ? "Nos" : it.unit;
+  }
+  function po_rowLtrPerUnit(it, mode) {
+    if (mode === "nos") return po_hasNum(it.sizeLtr) ? it.sizeLtr : null;
+    return po_ltrPerUnit(it);
+  }
+  function po_rowLtrText(it, q, mode) {
+    var perUnit = po_rowLtrPerUnit(it, mode);
+    if (perUnit === null) return "";
+    var label = po_rowUnitLabel(it, mode);
+    if (q > 0) return po_formatNum(perUnit * q) + " Ltr";
+    return po_formatNum(perUnit) + " Ltr/" + label;
+  }
+
+  // ---- Outstanding ageing - same 90-day order-block rule as the DSR apps' own renderDealerNote() ----
+  function po_daysBetweenISO(fromIso, toIso) {
+    function toDate(iso) { var p = String(iso).slice(0, 10).split("-"); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+    return Math.round((toDate(toIso) - toDate(fromIso)) / 86400000);
+  }
+  function po_outstandingDays(d) {
+    if (!d.outstandingSince) return null;
+    var days = po_daysBetweenISO(d.outstandingSince, po_todayISO());
+    return days >= 0 ? days : null;
+  }
+  function po_outstandingBadgeText(d) {
+    var days = po_outstandingDays(d);
+    return days === null ? "" : ("Outstanding " + days + "d");
+  }
+
+  // ---- Item list (grouped accordion, same convention as the DSR apps' own itemRowHtml()/renderItemList()) ----
+  function po_itemRowHtml(it) {
+    var q = po_qty[it.id] || 0;
+    var mode = po_rowMode(it);
+    var caseEquivalent = mode === "nos" ? (q / it.nosPerUnit) : q;
+    var overStock = po_hasNum(it.stock) && caseEquivalent > it.stock;
+    var lowStock = po_hasNum(it.stock) && it.stock <= 5;
+
+    var subline = po_hasNum(it.nosPerUnit) ? ('<div class="po-item-subline">' + po_formatNum(it.nosPerUnit) + " Nos/" + po_escapeHtml(it.unit) + "</div>") : "";
+
+    var valueParts = [];
+    if (po_hasNum(it.stock)) valueParts.push('<span class="po-val-stock' + (lowStock ? " po-low-stock" : "") + '">' + po_formatNum(it.stock) + " in stock</span>");
+    if (po_hasNum(it.mrp)) valueParts.push('<span>MRP ₹' + po_formatNum(it.mrp) + "</span>");
+    if (po_hasNum(it.rate)) valueParts.push('<span>Rate ₹' + po_formatNum(Math.round(it.rate * (1 + po_gstRatePct / 100))) + " incl GST</span>");
+    var valuesHtml = valueParts.length ? '<div class="po-item-values">' + valueParts.join('<span class="po-val-sep">·</span>') + "</div>" : "";
+
+    var toggleHtml = "";
+    if (po_isNosEligible(it)) {
+      toggleHtml =
+        '<div class="po-unit-toggle">' +
+          '<button type="button" class="po-unit-toggle-btn' + (mode === "unit" ? " po-active" : "") + '" data-po-unit-mode="unit" data-po-id="' + it.id + '">' + po_escapeHtml(it.unit) + "</button>" +
+          '<button type="button" class="po-unit-toggle-btn' + (mode === "nos" ? " po-active" : "") + '" data-po-unit-mode="nos" data-po-id="' + it.id + '">Nos (loose)</button>' +
+        "</div>";
+    }
+
+    var warn = overStock ? '<div class="po-stock-warn">Only ' + po_formatNum(it.stock) + " " + po_escapeHtml(it.unit) + " in stock</div>" : "";
+    var scheme = mode === "unit" ? po_schemeText(it, q) : "";
+    var schemeHtml = scheme ? '<div class="po-scheme-badge">Scheme: ' + po_escapeHtml(scheme) + "</div>" : "";
+    var ltr = po_rowLtrText(it, q, mode);
+    var ltrHtml = ltr ? '<div class="po-scheme-badge">' + po_escapeHtml(ltr) + "</div>" : "";
+    var nett = mode === "unit" ? po_bulkNetPriceText(it) : "";
+    var nettHtml = nett ? '<div class="po-scheme-badge">' + po_escapeHtml(nett) + "</div>" : "";
+    var schemeNett = mode === "unit" ? po_schemeNettPriceText(it) : "";
+    var schemeNettHtml = schemeNett ? '<div class="po-scheme-badge">' + po_escapeHtml(schemeNett) + "</div>" : "";
+
+    return (
+      '<div class="po-item-row' + (q > 0 ? " po-has-qty" : "") + (overStock ? " po-over-stock" : "") + '">' +
+        '<div class="po-item-name">' + po_escapeHtml(it.name) + "</div>" +
+        subline + valuesHtml + schemeHtml + schemeNettHtml + ltrHtml + nettHtml + warn +
+        '<div class="po-item-footer">' +
+          (toggleHtml || "<span></span>") +
+          '<div class="po-qty-control">' +
+            '<button type="button" data-po-step="-1" data-po-id="' + it.id + '" aria-label="Decrease quantity">−</button>' +
+            '<input type="number" inputmode="numeric" min="0" step="1" class="po-num" data-po-id="' + it.id + '" value="' + (q || "") + '" placeholder="0">' +
+            '<button type="button" data-po-step="1" data-po-id="' + it.id + '" aria-label="Increase quantity">+</button>' +
+          "</div>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function po_renderItemList() {
+    var itemListEl = document.getElementById("poItemList");
+    if (!itemListEl) return;
+    var term = po_searchTerm.trim().toLowerCase();
+    var filtered = po_items.filter(function (it) { return !term || it.name.toLowerCase().indexOf(term) !== -1; });
+
+    if (!filtered.length) {
+      itemListEl.innerHTML = '<p class="po-empty-note">' + (po_items.length ? "No items match your search." : "Pick a DSR above to load their item list.") + "</p>";
+      return;
+    }
+
+    var groupOrder = [];
+    var byGroup = {};
+    filtered.forEach(function (it) {
+      var g = it.group || "Other";
+      if (!byGroup[g]) { byGroup[g] = []; groupOrder.push(g); }
+      byGroup[g].push(it);
+    });
+
+    var searching = !!term;
+    var effectiveOpen = searching ? null : (po_openGroupName || null);
+
+    itemListEl.innerHTML = groupOrder.map(function (g) {
+      var groupItems = byGroup[g];
+      var isOpen = searching ? true : (g === effectiveOpen);
+      var selectedCount = groupItems.filter(function (it) { return (po_qty[it.id] || 0) > 0; }).length;
+      var badge = selectedCount ? '<span class="po-item-group-badge">' + selectedCount + " added</span>" : "";
+      var rowsHtml = isOpen ? groupItems.map(po_itemRowHtml).join("") : "";
+      return (
+        '<div class="po-item-group">' +
+          '<div class="po-item-group-header' + (isOpen ? " po-open" : "") + '" data-po-group="' + po_escapeHtml(g) + '">' +
+            '<span>' + po_escapeHtml(g) + ' <span class="po-item-group-count">(' + groupItems.length + ')</span></span>' +
+            '<span style="display:flex;align-items:center;">' + badge +
+              '<svg class="po-item-group-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+            "</span>" +
+          "</div>" +
+          '<div class="po-item-group-body">' + rowsHtml + "</div>" +
+        "</div>"
+      );
+    }).join("");
+  }
+
+  // ---- Dealer search / outstanding-overdue order-block, same convention as the DSR apps' own renderDealerDropdown()/renderDealerNote() ----
+  function po_renderDealerDropdown(filter) {
+    var dropdown = document.getElementById("poDealerDropdown");
+    if (!dropdown) return;
+    var term = (filter || "").trim().toLowerCase();
+    var matches = po_dealers.filter(function (d) { return !term || d.name.toLowerCase().indexOf(term) !== -1; });
+    var html = matches.map(function (d) {
+      var badgeTxt = po_outstandingBadgeText(d);
+      return (
+        '<div class="po-dealer-row" data-po-dealer-name="' + po_escapeHtml(d.name) + '">' +
+          '<span>' + po_escapeHtml(d.name) + "</span>" +
+          (badgeTxt ? '<span style="color:var(--ink-muted);font-size:10.5px;white-space:nowrap;">' + badgeTxt + "</span>" : "") +
+        "</div>"
+      );
+    }).join("");
+    if (!matches.length) {
+      html = '<div class="po-dealer-empty">' + (po_dealers.length ? "No matching dealer — keep typing to use this name as-is." : "No dealers loaded yet.") + "</div>";
+    }
+    dropdown.innerHTML = html;
+    dropdown.hidden = false;
+  }
+  function po_hideDealerDropdown() {
+    var dropdown = document.getElementById("poDealerDropdown");
+    if (dropdown) dropdown.hidden = true;
+  }
+  function po_renderDealerNote() {
+    var dealerInput = document.getElementById("poDealerName");
+    var noteEl = document.getElementById("poDealerNote");
+    if (!dealerInput || !noteEl) return;
+    var name = dealerInput.value.trim().toLowerCase();
+    var match = po_dealers.filter(function (d) { return d.name.trim().toLowerCase() === name; })[0];
+    var days = match ? po_outstandingDays(match) : null;
+    po_dealerBlocked = days !== null && days > PO_OUTSTANDING_WARN_DAYS_;
+    if (po_dealerBlocked) {
+      noteEl.innerHTML = '<span class="po-note-blocked">⚠ Overdue ' + days + 'd — cannot place an order for this dealer now. Please collect payment first.</span>';
+    } else if (match) {
+      var badgeTxt = po_outstandingBadgeText(match);
+      noteEl.innerHTML = badgeTxt ? '<span class="po-note-outstanding">' + badgeTxt + "</span>" : "";
+    } else {
+      noteEl.innerHTML = "";
+    }
+    po_renderSummary();
+  }
+
+  function po_renderSummary() {
+    var summaryStrip = document.getElementById("poSummaryStrip");
+    var confirmBtn = document.getElementById("poConfirmBtn");
+    var dealerInput = document.getElementById("poDealerName");
+    if (!summaryStrip || !confirmBtn || !dealerInput) return;
+    var totals = {};
+    var lineCount = 0;
+    var totalLtr = 0;
+    po_items.forEach(function (it) {
+      var q = po_qty[it.id] || 0;
+      if (q > 0) {
+        lineCount++;
+        var mode = po_rowMode(it);
+        var unitLabel = po_rowUnitLabel(it, mode);
+        if (totals[unitLabel] === undefined) totals[unitLabel] = 0;
+        totals[unitLabel] += q;
+        var perUnit = po_rowLtrPerUnit(it, mode);
+        if (perUnit !== null) totalLtr += perUnit * q;
+      }
+    });
+    var chips = '<div class="po-summary-chip">Items <b>' + lineCount + "</b></div>";
+    Object.keys(totals).forEach(function (unit) {
+      if (totals[unit] > 0) chips += '<div class="po-summary-chip">' + unit + " <b>" + totals[unit] + "</b></div>";
+    });
+    if (totalLtr > 0) chips += '<div class="po-summary-chip">Ltr <b>' + po_formatNum(totalLtr) + "</b></div>";
+    summaryStrip.innerHTML = chips;
+    var hasQty = lineCount > 0;
+    var hasDealer = dealerInput.value.trim().length > 0;
+    var hasDsr = !!po_currentDsrShort;
+    confirmBtn.disabled = !hasQty || !hasDealer || !hasDsr || po_dealerBlocked;
+  }
+
+  function po_setQty_(id, value) {
+    var n = Math.max(0, Math.floor(Number(value)) || 0);
+    if (n === 0) delete po_qty[id]; else po_qty[id] = n;
+    po_renderItemList();
+    po_renderSummary();
+  }
+
+  function po_buildOrderText_(deliveryInput, dealerInput) {
+    var dealer = dealerInput.value.trim() || "—";
+    var deliveryIso = deliveryInput.value || po_todayISO();
+    var deliveryLine = deliveryIso !== po_todayISO() ? "Delivery: *" + deliveryIso + "*\n" : "";
+    var lines = [];
+    var n = 0;
+    po_items.forEach(function (it) {
+      var q = po_qty[it.id] || 0;
+      if (q > 0) {
+        n++;
+        var mode = po_rowMode(it);
+        var unitLabel = po_rowUnitLabel(it, mode);
+        var hasMrp = po_hasNum(it.mrp);
+        var mrpPart = hasMrp ? " (MRP " + Number(it.mrp).toLocaleString("en-IN", { useGrouping: false, maximumFractionDigits: 2 }) + ")" : "";
+        var lineText = n + ". " + it.name + mrpPart + "— " + q + " " + unitLabel;
+        var scheme = mode === "unit" ? po_schemeText(it, q) : "";
+        if (scheme) lineText += " *(Scheme: " + scheme + ")*";
+        var nettBracket = mode === "unit" ? po_bulkNetPriceBracket(it, q) : "";
+        if (nettBracket) lineText += " *" + nettBracket.trim() + "*";
+        lines.push(lineText);
+      }
+    });
+    // Manager-placed tag, per the owner's explicit "Yes, tag it" choice
+    // (2 Dec 2026) - there's no separate "placed by"/remark column on the
+    // Orders sheet (see Code.gs's doPost "add" handler), so this plain-
+    // text note (no WhatsApp bold, so it reads as a note rather than part
+    // of the order itself) is the only place that fact can live.
+    var tagLine = "\n\n(Placed via Dashboard by " + (CURRENT_USER_NAME || "Area Manager") + " on behalf of " + po_currentDsrShort + ")";
+    return dealer + "\n" + deliveryLine + (lines.length ? lines.join("\n") : "(none)") + tagLine;
+  }
+
+  function po_collectOrderItemsForSave_() {
+    var lines = [];
+    var totalLtr = 0;
+    po_items.forEach(function (it) {
+      var q = po_qty[it.id] || 0;
+      if (q > 0) {
+        var mode = po_rowMode(it);
+        var unitLabel = po_rowUnitLabel(it, mode);
+        var perUnit = po_rowLtrPerUnit(it, mode);
+        var ltr = perUnit !== null ? perUnit * q : 0;
+        totalLtr += ltr;
+        lines.push({ id: it.id, name: it.name, qty: q, unit: unitLabel, ltr: Math.round(ltr * 100) / 100 });
+      }
+    });
+    return { lines: lines, totalLtr: Math.round(totalLtr * 100) / 100 };
+  }
+
+  // ---- Catalog load - fetches the selected DSR's own, always-current
+  // index.html same-origin and pulls DEFAULT_ITEMS/DEFAULT_DEALERS/
+  // GST_RATE_PCT straight out of its source, rather than duplicating a
+  // second, separately-maintained copy of each DSR's catalog in this
+  // dashboard (see the big HTML comment above #captureDsrPlaceOrder). All
+  // 7 apps declare these on one single physical source line each (e.g.
+  // `var DEFAULT_ITEMS = [{"id":...}];`), confirmed across every live
+  // app file, so "from the var declaration to the end of that line" is a
+  // safe, simple way to isolate the array literal without needing a full
+  // JS parser here. ----
+  function po_extractArrayLiteral_(html, varName) {
+    var marker = "var " + varName + " = ";
+    var idx = html.indexOf(marker);
+    if (idx === -1) return null;
+    var from = idx + marker.length;
+    var lineEnd = html.indexOf("\n", from);
+    var line = lineEnd === -1 ? html.slice(from) : html.slice(from, lineEnd);
+    var start = line.indexOf("[");
+    var end = line.lastIndexOf("]");
+    if (start === -1 || end === -1 || end < start) return null;
+    try { return JSON.parse(line.slice(start, end + 1)); } catch (e) { return null; }
+  }
+  function po_extractGstRate_(html) {
+    var m = html.match(/var GST_RATE_PCT\s*=\s*([\d.]+)/);
+    return m ? Number(m[1]) : 18;
+  }
+
+  // Fix, 2 Dec 2026: a relative "../<folder>/index.html" fetch (the first
+  // version of this feature) failed with a bare "Failed to fetch" on the
+  // owner's real, live site, even though it worked in every local test here
+  // - almost certainly something about how the real page was loaded
+  // (installed as a home-screen PWA, a stricter service-worker/scope
+  // interaction, or simply not being opened from the exact "dashboard/"
+  // folder URL this relative path assumed) that this sandbox can't
+  // reproduce (its own network egress blocks alaguauto.github.io outright,
+  // so the real failure can't be reproduced here either - see this
+  // function's own two-URL fallback below instead of chasing the exact
+  // cause blind). Tries the known, absolute, hardcoded public URL first
+  // (same https://alaguauto.github.io/dsr-order-apps/<folder>/ origin
+  // every DSR app's own README already documents, so it doesn't depend at
+  // all on how/where this dashboard page itself was loaded from), then
+  // falls back to the original relative path as a second attempt before
+  // giving up - whichever one actually works in the owner's real browser,
+  // this succeeds without needing to know which in advance.
+  function po_catalogUrls_(folder) {
+    return [
+      "https://alaguauto.github.io/dsr-order-apps/" + folder + "/index.html",
+      "../" + folder + "/index.html"
+    ];
+  }
+  function po_fetchCatalogHtml_(folder, urls, idx) {
+    urls = urls || po_catalogUrls_(folder);
+    idx = idx || 0;
+    if (idx >= urls.length) return Promise.reject(new Error("Failed to fetch"));
+    var url = urls[idx] + "?_ts=" + Date.now();
+    return fetch(url, { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status + " from " + urls[idx]);
+        return r.text();
+      })
+      .catch(function (err) {
+        if (idx + 1 < urls.length) return po_fetchCatalogHtml_(folder, urls, idx + 1);
+        throw err;
+      });
+  }
+
+  function po_loadCatalogForDsr_(dsrShort) {
+    var statusEl = document.getElementById("poStatus");
+    var searchRow = document.getElementById("poSearchRow");
+    var searchInput = document.getElementById("poItemSearch");
+    var folder = dsrShort ? PO_DSR_FOLDER_[dsrShort] : null;
+    po_currentDsrShort = dsrShort || null;
+    po_items = [];
+    po_dealers = [];
+    po_qty = {};
+    po_qtyUnit = {};
+    po_openGroupName = undefined;
+    po_searchTerm = "";
+    if (searchInput) searchInput.value = "";
+    po_renderItemList();
+    po_renderDealerNote();
+    if (!folder) {
+      if (statusEl) { statusEl.textContent = "Pick a DSR above to load their item list."; statusEl.className = "po-status"; }
+      if (searchRow) searchRow.hidden = true;
+      return;
+    }
+    var myToken = ++po_loadToken;
+    if (statusEl) { statusEl.textContent = "Loading " + dsrShort + "'s item list…"; statusEl.className = "po-status"; }
+    if (searchRow) searchRow.hidden = true;
+    po_fetchCatalogHtml_(folder)
+      .then(function (html) {
+        if (myToken !== po_loadToken) return; // a newer DSR selection has since superseded this fetch
+        var items = po_extractArrayLiteral_(html, "DEFAULT_ITEMS");
+        var dealers = po_extractArrayLiteral_(html, "DEFAULT_DEALERS");
+        if (!items || !dealers) throw new Error("couldn't read item/dealer list");
+        po_items = items;
+        po_dealers = dealers;
+        po_gstRatePct = po_extractGstRate_(html);
+        if (statusEl) { statusEl.textContent = dsrShort + "'s item list loaded (" + items.length + " items, " + dealers.length + " dealers)."; statusEl.className = "po-status"; }
+        if (searchRow) searchRow.hidden = false;
+        po_renderItemList();
+        po_renderDealerNote();
+      })
+      .catch(function (err) {
+        if (myToken !== po_loadToken) return;
+        if (statusEl) { statusEl.textContent = "Couldn't load " + dsrShort + "'s item list (" + err.message + "). Try again."; statusEl.className = "po-status po-status-error"; }
+      });
+  }
+
+  function po_postToApi_(action, payload) {
+    payload = payload || {};
+    payload.action = action;
+    payload.sessionId = CURRENT_SESSION_ID || "";
+    return fetch(ORDERS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); });
+  }
+
+  function po_saveOrder_() {
+    var dealerInput = document.getElementById("poDealerName");
+    var deliveryInput = document.getElementById("poDeliveryDate");
+    var confirmBtn = document.getElementById("poConfirmBtn");
+    var saveMsg = document.getElementById("poSaveMsg");
+    var dsrRow = (DSRS || []).filter(function (d) { return d.name === po_currentDsrShort; })[0];
+    if (!dsrRow) { if (saveMsg) { saveMsg.textContent = "Pick a DSR first."; saveMsg.className = "po-save-msg po-err"; } return; }
+    var snap = po_collectOrderItemsForSave_();
+    var dealer = dealerInput.value.trim();
+    if (!snap.lines.length || !dealer || po_dealerBlocked) return;
+    var orderText = po_buildOrderText_(deliveryInput, dealerInput);
+    var payload = {
+      dealer: dealer,
+      dsrName: dsrRow.dsrName, // the long form, e.g. "PETRONAS DINDIGUL AREA (ARUN)" - matches what the DSR's own app itself sends
+      deliveryDate: deliveryInput.value || po_todayISO(),
+      items: snap.lines,
+      totalLtr: snap.totalLtr,
+      orderText: orderText,
+      dateKey: po_todayISO(),
+      monthKey: po_todayISO().slice(0, 7)
+    };
+    confirmBtn.disabled = true;
+    if (saveMsg) { saveMsg.textContent = "Saving…"; saveMsg.className = "po-save-msg"; }
+    po_postToApi_("add", payload).then(function (res) {
+      if (res && res.ok) {
+        if (saveMsg) { saveMsg.textContent = "Order placed for " + po_currentDsrShort + "."; saveMsg.className = "po-save-msg po-ok"; }
+        po_qty = {};
+        po_qtyUnit = {};
+        dealerInput.value = "";
+        po_renderDealerNote();
+        po_renderItemList();
+        po_renderSummary();
+      } else {
+        if (saveMsg) { saveMsg.textContent = "Couldn't save: " + ((res && res.error) || "please try again."); saveMsg.className = "po-save-msg po-err"; }
+        po_renderSummary();
+      }
+    }).catch(function () {
+      if (saveMsg) { saveMsg.textContent = "Couldn't save — check connection and try again."; saveMsg.className = "po-save-msg po-err"; }
+      po_renderSummary();
+    });
+  }
+
+  var PO_PANEL_WIRED_ = false;
+  function po_wirePanelOnce_() {
+    if (PO_PANEL_WIRED_) return;
+    PO_PANEL_WIRED_ = true;
+    var dsrSelect = document.getElementById("poDsrSelect");
+    var dealerInput = document.getElementById("poDealerName");
+    var dealerDropdown = document.getElementById("poDealerDropdown");
+    var deliveryInput = document.getElementById("poDeliveryDate");
+    var itemList = document.getElementById("poItemList");
+    var itemSearch = document.getElementById("poItemSearch");
+    var confirmBtn = document.getElementById("poConfirmBtn");
+    if (deliveryInput) {
+      deliveryInput.value = po_todayISO();
+      deliveryInput.min = po_todayISO();
+      deliveryInput.addEventListener("change", function () {
+        if (deliveryInput.value && deliveryInput.value < po_todayISO()) deliveryInput.value = po_todayISO();
+      });
+    }
+
+    if (dsrSelect) dsrSelect.addEventListener("change", function () {
+      var saveMsg = document.getElementById("poSaveMsg");
+      if (saveMsg) { saveMsg.textContent = ""; saveMsg.className = "po-save-msg"; }
+      if (dealerInput) dealerInput.value = "";
+      po_hideDealerDropdown();
+      po_loadCatalogForDsr_(dsrSelect.value || null);
+      po_renderSummary();
+    });
+
+    if (dealerInput) {
+      dealerInput.addEventListener("focus", function () { po_renderDealerDropdown(dealerInput.value); });
+      dealerInput.addEventListener("input", function () {
+        po_renderDealerDropdown(dealerInput.value);
+        po_renderDealerNote(); // also re-runs po_renderSummary()
+      });
+      dealerInput.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { po_hideDealerDropdown(); dealerInput.blur(); }
+      });
+      dealerInput.addEventListener("blur", function () { setTimeout(po_hideDealerDropdown, 150); });
+    }
+    if (dealerDropdown) dealerDropdown.addEventListener("mousedown", function (e) {
+      var row = e.target.closest ? e.target.closest("[data-po-dealer-name]") : null;
+      if (!row) return;
+      e.preventDefault();
+      dealerInput.value = row.getAttribute("data-po-dealer-name");
+      po_hideDealerDropdown();
+      po_renderDealerNote();
+    });
+
+    if (itemSearch) itemSearch.addEventListener("input", function () {
+      po_searchTerm = itemSearch.value;
+      po_renderItemList();
+    });
+
+    if (itemList) {
+      // Mirrors the DSR apps' own handleItemListClick/handleItemListInput
+      // (order-slip-template.html) exactly, just on the "po-" prefixed
+      // attributes/classes used here.
+      itemList.addEventListener("click", function (e) {
+        var groupHeader = e.target.closest ? e.target.closest(".po-item-group-header") : null;
+        if (groupHeader) {
+          if (po_searchTerm.trim()) return; // while searching, every matching group stays open
+          var g = groupHeader.getAttribute("data-po-group");
+          po_openGroupName = (g === (po_openGroupName || null)) ? "" : g;
+          po_renderItemList();
+          return;
+        }
+        var modeBtn = e.target.closest ? e.target.closest("button[data-po-unit-mode]") : null;
+        if (modeBtn) {
+          var mid = modeBtn.getAttribute("data-po-id");
+          var newMode = modeBtn.getAttribute("data-po-unit-mode");
+          if (newMode === "nos") po_qtyUnit[mid] = "nos"; else delete po_qtyUnit[mid];
+          delete po_qty[mid]; // clear qty on switch - a qty entered as Nos vs Case shouldn't carry over
+          po_renderItemList();
+          po_renderSummary();
+          return;
+        }
+        var stepBtn = e.target.closest ? e.target.closest("button[data-po-step]") : null;
+        if (stepBtn) {
+          var id = stepBtn.getAttribute("data-po-id");
+          var step = Number(stepBtn.getAttribute("data-po-step"));
+          po_setQty_(id, (po_qty[id] || 0) + step);
+          return;
+        }
+      });
+      itemList.addEventListener("input", function (e) {
+        var input = e.target.closest ? e.target.closest("input[data-po-id]") : null;
+        if (!input) return;
+        po_setQty_(input.getAttribute("data-po-id"), input.value);
+      });
+    }
+
+    if (confirmBtn) confirmBtn.addEventListener("click", po_saveOrder_);
+  }
+
+  // Populates the DSR dropdown from visibleDsrs_() (already restricted to
+  // CURRENT_ALLOWED_AREAS for a real Area Manager login) and shows/hides
+  // the whole panel. Called from afterLogin_() below.
+  function po_setupForLogin_(role) {
+    var block = document.getElementById("captureDsrPlaceOrder");
+    if (!block) return;
+    // Area Manager role ONLY, per the owner's explicit scope choice - see
+    // the big HTML comment above #captureDsrPlaceOrder, point 1. A plain
+    // === check, deliberately narrower than isManagerRole_() (which also
+    // covers 'Manager' and 'TNhead').
+    block.hidden = (role !== "Area Manager");
+    if (block.hidden) return;
+    po_wirePanelOnce_();
+    var dsrSelect = document.getElementById("poDsrSelect");
+    if (!dsrSelect) return;
+    var list = visibleDsrs_();
+    dsrSelect.innerHTML = '<option value="">Select DSR…</option>' + list.map(function (d) {
+      return '<option value="' + po_escapeHtml(d.name) + '">' + po_escapeHtml(d.name) + "</option>";
+    }).join("");
+    po_loadCatalogForDsr_(null);
+  }
+
+  // ===================================================================
   // Master File + Task Manager - added 6 Oct 2026. Live-wired to the new
   // ?type=masterFile / ?type=tasks endpoints and the dealerTargetSet/
   // dealerRemarkAdd/taskCreate/taskUpdateStatus/taskAddComment actions on
@@ -15070,6 +15849,13 @@
     // unrestricted (Owner, and full Managers like Anbu/Bala).
     var areasList = String(allowedAreas || '').split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     CURRENT_ALLOWED_AREAS = areasList.length ? areasList : null;
+    // "Place Order (on behalf of DSR)" - added 2 Dec 2026, Area Manager
+    // only. See the big HTML comment above #captureDsrPlaceOrder and
+    // po_setupForLogin_()'s own comment above for the full feature.
+    // Called right here (not further down with the other role-gated
+    // panels below) because it depends on CURRENT_ALLOWED_AREAS, just
+    // set above, through visibleDsrs_().
+    if (typeof po_setupForLogin_ === "function") po_setupForLogin_(role);
     // Same parse for the 28 Sep 2026 per-viewer usage exclusion list (see
     // CURRENT_HIDDEN_USAGE_NAMES's own declaration above).
     var hiddenList = String(hiddenUsageFor || '').split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s; });
