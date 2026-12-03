@@ -13930,6 +13930,41 @@
     var days = po_outstandingDays(d);
     return days === null ? "" : ("Outstanding " + days + "d");
   }
+  // Fix, 3 Dec 2026 - owner flagged a real example: this panel's dealer
+  // search showed "SRI MEENAKSHI AUTO STORES,APT (OIL)" as "Outstanding
+  // 146d" while Tally's own Ledger Voucher Outstanding showed the real
+  // oldest open bill as 26 Sep 2026 - 68 days. Root cause: po_dealers (via
+  // po_extractArrayLiteral_() above) only ever comes from the
+  // outstandingSince VALUES COMMITTED into that DSR's own index.html on
+  // GitHub - each DSR app patches a live, current outstandingSince into
+  // its OWN runtime copy every time it's opened (see e.g. prabha/
+  // index.html's `data.outstanding` handling, fed by Code.gs's
+  // handleLiveGet_()/tally_live_watcher.py's fetch_outstanding()), but
+  // that patched value is never committed back to GitHub - so the
+  // committed DEFAULT_DEALERS keeps drifting further out of date the
+  // longer that DSR's app file goes un-redeployed (confirmed: "2026-07-10"
+  // committed there is exactly the stale 146d badge; Tally's and the
+  // live backend's actual current value is "2026-09-26"/68d). This panel
+  // never fetched live outstanding data at all - unlike every other panel
+  // on this dashboard (Needs Attention, Dealer Lookup, the DSR-wise age
+  // chart), which already read the SAME company-wide `outstandingMap`
+  // global below, kept fresh by this dashboard's own existing ?type=live
+  // poll. So this patches po_dealers from that already-fetched map -
+  // no new network request needed - both here (once per DSR selection)
+  // and again from applyLivePayloadToState_() below every time
+  // outstandingMap itself refreshes, so a Place Order panel left open
+  // across a live-data refresh doesn't go on showing a stale badge/
+  // wrongly-blocked (or wrongly-unblocked) dealer until the DSR is
+  // re-selected.
+  function po_patchDealersOutstanding_() {
+    if (!outstandingMap || !po_dealers || !po_dealers.length) return;
+    for (var i = 0; i < po_dealers.length; i++) {
+      var d = po_dealers[i];
+      var rec = outstandingMap[d.name];
+      if (rec && rec.since) { d.outstandingSince = rec.since; } else { delete d.outstandingSince; }
+      if (rec && rec.balance !== null && rec.balance !== undefined && !isNaN(rec.balance)) { d.balance = rec.balance; } else { delete d.balance; }
+    }
+  }
 
   // ---- Item list (grouped accordion, same convention as the DSR apps' own itemRowHtml()/renderItemList()) ----
   function po_itemRowHtml(it) {
@@ -14255,6 +14290,7 @@
         if (!items || !dealers) throw new Error("couldn't read item/dealer list");
         po_items = items;
         po_dealers = dealers;
+        po_patchDealersOutstanding_(); // see this function's own comment above - replaces each dealer's committed-stale outstandingSince with the live current one, if already known
         po_gstRatePct = po_extractGstRate_(html);
         if (statusEl) { statusEl.textContent = dsrShort + "'s item list loaded (" + items.length + " items, " + dealers.length + " dealers)."; statusEl.className = "po-status"; }
         if (searchRow) searchRow.hidden = false;
@@ -17065,7 +17101,16 @@
     // dealer to their DSR company-wide, only each app's own baked-in
     // list - see the 17 Sep scoping discussion in
     // claude/dsr-app-registry.md).
-    if (res && res.ok && res.outstanding) outstandingMap = res.outstanding;
+    if (res && res.ok && res.outstanding) {
+      outstandingMap = res.outstanding;
+      // Keep the Place Order panel's already-loaded dealer list (if any)
+      // current across a live-data refresh too - see
+      // po_patchDealersOutstanding_()'s own comment for why this exists.
+      if (typeof po_patchDealersOutstanding_ === "function") {
+        po_patchDealersOutstanding_();
+        if (typeof po_renderDealerNote === "function") po_renderDealerNote();
+      }
+    }
     if (res && res.ok && res.creditLimit) creditLimitMap = res.creditLimit;
     if (res && res.ok && res.dealerRoster) {
       dealerRoster = res.dealerRoster;
