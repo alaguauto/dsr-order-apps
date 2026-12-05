@@ -3444,6 +3444,16 @@
       <span class="dsr-row-toggle" aria-hidden="true"></span>
       <span class="dsr-row-headtext"><span class="card-name">DSR — Outstanding &amp; Target Tracker</span>
         <span class="card-territory" id="dscpMonthNote">Owner only</span></span>
+      <span class="dsr-row-headright">
+        <!-- WhatsApp share, added 5 Dec 2026 ("make it as shareable in
+             whatsapp") - same preventDefault/stopPropagation-then-
+             openShareSheet_ pattern as shareMasterFileBtn/shareMfdbBtn
+             above, needed because this button sits inside a <summary>
+             (see shareMasterFileBtn's own comment for why). -->
+        <button type="button" class="share-icon-btn small" id="shareDscpBtn" title="Share on WhatsApp" style="margin-left:6px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.6" x2="15.4" y2="6.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="17.6"/></svg>
+        </button>
+      </span>
     </summary>
     <div class="dsr-row-body">
       <div class="age-table-scroll">
@@ -15168,6 +15178,26 @@
         ? "Opening Balance is frozen as of " + dscp_monthLabel_() + " 1st (from the nightly Daily Freeze) and won't change through the month. 60+ Days/Dealers w/ Balance/Closing Balance update live. Target/Done So Far/Balance To Do come from your own S.REP — Sales & Collection Plan above."
         : "Opening Balance for " + dscp_monthLabel_() + " isn't frozen yet (the Daily Freeze for the 1st hasn't synced) — showing live figures only for now; this fills in on its own once it's available.";
     }
+  }
+  // WhatsApp share for the Outstanding & Target Tracker, added 5 Dec 2026
+  // ("make it as shareable in whatsapp") - same openShareSheet_()/
+  // captureElementToBlob_() image-capture pattern as every other panel's
+  // own share-icon-btn (e.g. shareMasterFileBtn, shareMfdbBtn): captures
+  // whatever is currently expanded/collapsed on screen, no forcing the
+  // <details> open first. One-line caption only (no per-DSR text body),
+  // same convention as buildShareTextMasterFile_/buildShareTextMfdb_,
+  // since the shared image itself already carries every row's figures.
+  function buildShareTextDscp_() {
+    return 'DSR — Outstanding & Target Tracker — ' + dscp_monthLabel_() + ' — ' + dateHeaderLine_();
+  }
+  var shareDscpBtnEl = document.getElementById("shareDscpBtn");
+  if (shareDscpBtnEl) {
+    shareDscpBtnEl.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openShareSheet_('Share DSR — Outstanding & Target Tracker', document.getElementById('captureDsrOutstandingPlan'),
+        buildShareTextDscp_(), buildShareTextDscp_());
+    });
   }
 
   var MASTER_FILE_DATA_ = [];
