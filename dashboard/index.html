@@ -3398,6 +3398,76 @@
     </div>
   </details>
 </div>
+<!-- "DSR - Outstanding & Target Tracker" - added 5 Dec 2026, Owner-only,
+     placed below DSR/Dealer/Beat (#captureMasterFile above) per the
+     owner's own placement instruction. Owner asked (after reviewing the
+     5 DSRs' Dec targets and outstanding together in chat): "put total
+     outstanding, over 60+ days, and the Dec target and did upto now and
+     balance to do below DSR / Dealer / Beat ... in dashboard and only
+     view to me, it has to be updated daily but opening of the month and
+     dealer with balance has to be freezed and current live has to
+     shown" - then, asked exactly what "freeze" meant: "freeze means ...
+     dec opening balance ... then the dsr collection target, my target
+     input given on S.REP ... then total outstanding, above 60 days, did
+     upto today, balance to do, then the frozen dealer count of
+     outstanding opening on the month start, now how many dealers has
+     outstanding" - then asked for Closing Balance + Diff added at the
+     end too, to see the balance grow or shrink.
+
+     Columns, in that exact order: Opening Balance (dealers) - FROZEN as
+     of this month's 1st, from the existing Daily Freeze ?type=dailyFreeze
+     endpoint (dscp_fetchOpeningIfNeeded_() below) - never recomputed
+     once fetched, same spirit as the S.REP Plan freezing once set; Target
+     (Ltr/Rs) / Done So Far (Ltr/Rs) / Balance To Do (Ltr/Rs) - read
+     straight from SREP_DATA_ (the S.REP - Sales & Collection Plan panel
+     above already fetches this every login; "my target input given on
+     S.REP" is literally SREP_DATA_'s own planSalesLtr/planCollectionRs,
+     defaulting to the DSR app target the same way that panel already
+     does - no separate target logic here); 60+ Days / Dealers w/ Balance
+     (now) / Closing Balance (now) - LIVE, from this dashboard's own
+     already-polled outstandingMap/dealerRoster (same globals Needs
+     Attention/Dealer Lookup/the age chart use, and the same ones the
+     Place Order panel's 3 Dec 2026 fix patched into - see that fix's own
+     comment on po_patchDealersOutstanding_() above for the full backstory
+     on why committed/stale data must never be used here); Diff - Closing
+     minus Opening, so a positive number means the DSR's outstanding grew
+     since the month opened, negative means it shrank.
+
+     DSR-wise rows only (owner's own choice, not Dealer- or Beat-wise) -
+     the 7 DSRs with their own order-slip app (AAA Direct, Anandh, Arun,
+     Ajith, Madhu, Nagaraj, Prabha); Vacant/Saravanan have no app so no
+     row. No new backend endpoint was needed for ANY of this - every
+     field already existed somewhere this dashboard already fetches. -->
+<div id="captureDsrOutstandingPlan" hidden>
+  <details class="dsr-row" id="dscpDetails">
+    <summary class="dsr-row-summary">
+      <span class="dsr-row-toggle" aria-hidden="true"></span>
+      <span class="dsr-row-headtext"><span class="card-name">DSR — Outstanding &amp; Target Tracker</span>
+        <span class="card-territory" id="dscpMonthNote">Owner only</span></span>
+    </summary>
+    <div class="dsr-row-body">
+      <div class="age-table-scroll">
+        <table class="master-file-table" id="dscpTable">
+          <thead>
+            <tr>
+              <th>DSR</th>
+              <th>Opening Balance (dealers)</th>
+              <th>Target (Ltr / ₹)</th>
+              <th>60+ Days</th>
+              <th>Done So Far (Ltr / ₹)</th>
+              <th>Balance To Do (Ltr / ₹)</th>
+              <th>Dealers w/ Balance (now)</th>
+              <th>Closing Balance (now)</th>
+              <th>Diff</th>
+            </tr>
+          </thead>
+          <tbody id="dscpTableBody"><tr><td colspan="9" style="text-align:center;color:var(--ink-muted);">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <p id="dscpFooterNote" style="font-size:11px;color:var(--ink-muted);margin:8px 0 0;"></p>
+    </div>
+  </details>
+</div>
 
 <!-- Master File ("Plan") + Day Book - item-wise & dealer-wise summary,
      added 11 Oct 2026 at the owner's request. Both directions ("WANT
@@ -14815,6 +14885,10 @@
         if (!data || !data.ok) { bodyEl.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);">Could not load the S.REP summary.</td></tr>'; return; }
         SREP_DATA_ = data;
         renderSrepPlanTable_();
+        // Keep "DSR - Outstanding & Target Tracker" below in sync too -
+        // its Target/Done So Far/Balance To Do columns come straight
+        // from this same SREP_DATA_ (see dscp_render_()'s own comment).
+        if (typeof dscp_render_ === "function") dscp_render_();
         // Plan editing restricted to Owner only, added 2 Dec 2026 (owner:
         // "only owner to alter or enter the plan for all only display has
         // to show no entry coloumn there") - see renderSrepPlanTable_()
@@ -14958,6 +15032,143 @@
       });
     }
   })();
+
+  // ---- DSR - Outstanding & Target Tracker, added 5 Dec 2026 - see the
+  // big HTML comment above #captureDsrOutstandingPlan for the full
+  // feature story. "dscp_" prefixed throughout to avoid colliding with
+  // anything else on this page, same convention as po_/mf_. ----
+  var DSCP_ROWS_ = [
+    { label: "AAA",     dsrsName: "AAA Direct" },
+    { label: "Anandh",  dsrsName: "Anandh" },
+    { label: "Arun",    dsrsName: "Arun" },
+    { label: "Ajith",   dsrsName: "Ajith" },
+    { label: "Madhu",   dsrsName: "Madhu" },
+    { label: "Nagaraj", dsrsName: "Nagaraj" },
+    { label: "Prabha",  dsrsName: "Prabha" }
+  ];
+  // {monthKey, outstanding, dealerRoster} once fetched this session, or
+  // null before the first fetch/if that month's Daily Freeze file isn't
+  // ready yet (outstanding/dealerRoster themselves null in that case) -
+  // fetched once per calendar month, never re-fetched, since it's meant
+  // to stay fixed all month (see this feature's own comment on "freeze").
+  var dscp_opening_ = null;
+  function dscp_monthLabel_() {
+    var names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var d = new Date();
+    return names[d.getMonth()] + " " + d.getFullYear();
+  }
+  function dscp_fullDsrName_(dsrsName) {
+    var d = DSRS.filter(function (x) { return x.name === dsrsName; })[0];
+    return d ? d.dsrName : null;
+  }
+  // Sums one DSR's dealers' pendingAmount (total) and band6089+band90plus
+  // (60+ days) out of a {dealerName: {...}} outstanding map + a
+  // {dsrFullName: [dealerName, ...]} roster map - the SAME shape whether
+  // it comes from the live ?type=live payload (outstandingMap/
+  // dealerRoster globals) or a frozen ?type=dailyFreeze payload
+  // (dscp_opening_), so this one function serves both "now" and
+  // "opening". A dealer with no pendingAmount (paid off / never owed) is
+  // skipped entirely, same convention as every other outstanding-ageing
+  // calc on this page.
+  function dscp_aggregateOutstanding_(fullDsrName, outstMap, rosterMap) {
+    if (!fullDsrName || !outstMap || !rosterMap) return null;
+    var dealers = rosterMap[fullDsrName] || [];
+    var pending = 0, over60 = 0, count = 0;
+    for (var i = 0; i < dealers.length; i++) {
+      var rec = outstMap[dealers[i]];
+      if (!rec || !rec.pendingAmount) continue;
+      pending += rec.pendingAmount;
+      over60 += (rec.band6089 || 0) + (rec.band90plus || 0);
+      count++;
+    }
+    return { pending: Math.abs(pending), over60: Math.abs(over60), count: count };
+  }
+  function dscp_fmtRs_(n) {
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    return "₹" + mfNum_(Math.round(n));
+  }
+  function dscp_fmtLtr_(n) {
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    return mfNum_(n);
+  }
+  // Fetches this month's Opening Balance ONCE (reusing the existing
+  // ?type=dailyFreeze&date=yyyy-MM-01 endpoint already built for the
+  // Report Period date picker - no new backend endpoint needed). A
+  // dateKey that hasn't been frozen yet (e.g. very early on the 1st,
+  // before that night's Daily Freeze run) comes back {ok:true,
+  // found:false} - stored as nulls so dscp_render_() below shows "—" and
+  // an explanatory footer note instead of silently looking broken; it's
+  // never retried automatically within the same session (reopening the
+  // dashboard the next day tries again, by which point it's normally
+  // there).
+  function dscp_fetchOpeningIfNeeded_(cb) {
+    var mk = typeof currentMonthKeyISO_dashboard_ === "function" ? currentMonthKeyISO_dashboard_() : null;
+    if (!mk || typeof ORDERS_API_URL !== "string") { if (cb) cb(); return; }
+    if (dscp_opening_ && dscp_opening_.monthKey === mk) { if (cb) cb(); return; }
+    var dateKey = mk + "-01";
+    fetch(ORDERS_API_URL + "?type=dailyFreeze&date=" + encodeURIComponent(dateKey) + "&sessionId=" + encodeURIComponent(CURRENT_SESSION_ID || "") + "&_ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok && res.found) {
+          dscp_opening_ = { monthKey: mk, outstanding: res.outstanding || {}, dealerRoster: res.dealerRoster || {} };
+        } else {
+          dscp_opening_ = { monthKey: mk, outstanding: null, dealerRoster: null };
+        }
+        if (cb) cb();
+      })
+      .catch(function () { if (cb) cb(); });
+  }
+  function dscp_render_() {
+    if (CURRENT_USER_ROLE !== "Owner") return; // panel is hidden entirely for anyone else - this is belt-and-braces
+    var bodyEl = document.getElementById("dscpTableBody");
+    if (!bodyEl) return;
+    var noteEl = document.getElementById("dscpMonthNote");
+    if (noteEl) noteEl.textContent = dscp_monthLabel_() + " · Owner only";
+    var srepByLabel = {};
+    if (SREP_DATA_ && SREP_DATA_.rows) {
+      SREP_DATA_.rows.forEach(function (r) { srepByLabel[r.label] = r; });
+    }
+    var openingReady = !!(dscp_opening_ && dscp_opening_.outstanding && dscp_opening_.dealerRoster);
+    var html = DSCP_ROWS_.map(function (row) {
+      var full = dscp_fullDsrName_(row.dsrsName);
+      var srep = srepByLabel[row.label];
+      var cur = dscp_aggregateOutstanding_(full, outstandingMap, dealerRoster);
+      var open = openingReady ? dscp_aggregateOutstanding_(full, dscp_opening_.outstanding, dscp_opening_.dealerRoster) : null;
+      var targetLtr = srep ? srep.planSalesLtr : null;
+      var targetRs = srep ? srep.planCollectionRs : null;
+      var doneLtr = srep ? srep.salesLtr : null;
+      var doneRs = srep ? srep.collectionRs : null;
+      var balLtr = srep ? srep.pendingSalesLtr : null;
+      var balRs = srep ? srep.pendingCollectionRs : null;
+      var diff = (cur && open) ? (cur.pending - open.pending) : null;
+      var diffTxt = "—";
+      var diffStyle = "";
+      if (diff !== null) {
+        diffTxt = (diff > 0 ? "+" : (diff < 0 ? "−" : "")) + dscp_fmtRs_(Math.abs(diff)).replace("₹", "₹");
+        diffStyle = diff > 0 ? " style=\"color:#b23b3b;\"" : (diff < 0 ? " style=\"color:#2a8a4a;\"" : "");
+      }
+      return (
+        "<tr>" +
+        "<td>" + mfEscapeHtml_(row.label) + "</td>" +
+        "<td>" + (open ? dscp_fmtRs_(open.pending) + " (" + open.count + ")" : "—") + "</td>" +
+        "<td>" + ((targetLtr === null && targetRs === null) ? "—" : (dscp_fmtLtr_(targetLtr) + " / " + dscp_fmtRs_(targetRs))) + "</td>" +
+        "<td>" + (cur ? dscp_fmtRs_(cur.over60) : "—") + "</td>" +
+        "<td>" + ((doneLtr === null && doneRs === null) ? "—" : (dscp_fmtLtr_(doneLtr) + " / " + dscp_fmtRs_(doneRs))) + "</td>" +
+        "<td>" + ((balLtr === null && balRs === null) ? "—" : (dscp_fmtLtr_(balLtr) + " / " + dscp_fmtRs_(balRs))) + "</td>" +
+        "<td>" + (cur ? cur.count : "—") + "</td>" +
+        "<td>" + (cur ? dscp_fmtRs_(cur.pending) : "—") + "</td>" +
+        "<td" + diffStyle + ">" + diffTxt + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+    bodyEl.innerHTML = html || ('<tr><td colspan="9" style="text-align:center;color:var(--ink-muted);">No data yet.</td></tr>');
+    var footEl = document.getElementById("dscpFooterNote");
+    if (footEl) {
+      footEl.textContent = openingReady
+        ? "Opening Balance is frozen as of " + dscp_monthLabel_() + " 1st (from the nightly Daily Freeze) and won't change through the month. 60+ Days/Dealers w/ Balance/Closing Balance update live. Target/Done So Far/Balance To Do come from your own S.REP — Sales & Collection Plan above."
+        : "Opening Balance for " + dscp_monthLabel_() + " isn't frozen yet (the Daily Freeze for the 1st hasn't synced) — showing live figures only for now; this fills in on its own once it's available.";
+    }
+  }
 
   var MASTER_FILE_DATA_ = [];
   // Beat Plan default - added 11 Oct 2026, mirrors the new Beat Plan
@@ -16394,6 +16605,15 @@
     // owner's "disable for all managers" (Manager AND Area Manager).
     var promiseTrackerBlock = document.getElementById('capturePromiseTracker');
     if (promiseTrackerBlock) promiseTrackerBlock.hidden = (role !== 'Owner');
+    // "DSR - Outstanding & Target Tracker", added 5 Dec 2026 - Owner only,
+    // see the big HTML comment above #captureDsrOutstandingPlan. Gated
+    // here the same way actionCentreBlock/promiseTrackerBlock are just
+    // above.
+    var dscpBlock = document.getElementById('captureDsrOutstandingPlan');
+    if (dscpBlock) dscpBlock.hidden = (role !== 'Owner');
+    if (role === 'Owner' && typeof dscp_fetchOpeningIfNeeded_ === "function") {
+      dscp_fetchOpeningIfNeeded_(dscp_render_);
+    }
     // S.REP - Sales & Collection Plan panel, added 4 Nov 2026 - see the
     // HTML comment above #captureSrepPlan. Sits above Master File on the
     // page, but the fetch order here doesn't matter - independent panels.
@@ -17122,6 +17342,11 @@
       // must not just be populated once at form-open time.
       if (typeof populateTcDealerOptions_ === "function") populateTcDealerOptions_();
     }
+    // "DSR - Outstanding & Target Tracker" (added 5 Dec 2026) needs BOTH
+    // outstandingMap and dealerRoster current, so it's re-rendered here,
+    // after both of the blocks just above have had a chance to update -
+    // not inside either one individually.
+    if ((res && res.ok && (res.outstanding || res.dealerRoster)) && typeof dscp_render_ === "function") dscp_render_();
     if (res && res.ok && res.newDealers) newDealers = res.newDealers;
 
     // Added 18 Sep 2026 - actually-billed Sales, from Tally's own
