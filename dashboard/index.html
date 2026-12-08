@@ -469,6 +469,35 @@
     .heatmap-cell.h3 { background: #366a3f; color: #fff; }
     .heatmap-cell.h4 { background: #56b087; color: #0a1f12; }
   }
+  /* Legend colour-mismatch fix, 7 Dec 2026 - owner flagged two screenshots
+     ("Colour Logic is mismatching see the below light green to darkgreen")
+     where Thursday's highest Collection figure showed as the PALEST cell
+     and Tuesday's lowest showed as the DARKEST, seemingly backwards.
+     Root cause: bucketClass_() above was never wrong (h1=lowest 25%,
+     h4=top 25%, strictly increasing with value, verified against both
+     screenshots) - it's the dark-mode override just above that deliberately
+     runs h1->h4 from darkest to brightest (more = brighter, same convention
+     GitHub's own dark-mode contribution graph uses, since a dark, heavily
+     saturated tile is hard to read as "high" against a near-black page
+     background). The "Less...More" legend below, though, was hardcoded to
+     the four LIGHT-mode hex values only (inline style="background:#.."),
+     so on a phone in dark mode it kept showing light-green-to-dark-green
+     regardless - the exact opposite direction from what the cells actually
+     do in dark mode. Fix: legend swatches now use these same h0-h4 classes
+     (scoped to .heatmap-legend .sw so they don't pick up .heatmap-cell's
+     own padding/font/border-radius), so "Less...More" always matches
+     today's actual on-screen shading, light mode or dark. */
+  .heatmap-legend .sw.lh0 { background: var(--surface-2); }
+  .heatmap-legend .sw.lh1 { background: #d9ecdf; }
+  .heatmap-legend .sw.lh2 { background: #a9d6ba; }
+  .heatmap-legend .sw.lh3 { background: #6fb68f; }
+  .heatmap-legend .sw.lh4 { background: #2f7d5a; }
+  @media (prefers-color-scheme: dark) {
+    .heatmap-legend .sw.lh1 { background: #1c3226; }
+    .heatmap-legend .sw.lh2 { background: #28492f; }
+    .heatmap-legend .sw.lh3 { background: #366a3f; }
+    .heatmap-legend .sw.lh4 { background: #56b087; }
+  }
   /* Week-total column and day-total row, added 15 Oct 2026 - deliberately
      NOT given an h0-h4 heat class (bucketClass_() never assigns one to a
      total cell), so a big total never gets miscolored as if it were one
@@ -1954,12 +1983,15 @@
         <span class="heatmap-tab" data-heatmap-tab="collection">Collection</span>
       </div>
       <div id="heatmapGridWrap"></div>
+      <!-- Swatches switched from hardcoded inline light-mode colors to the
+           lh0-lh4 classes above, 7 Dec 2026 - see the CSS comment by those
+           classes for why ("Colour Logic is mismatching" in dark mode). -->
       <div class="heatmap-legend">Less
-        <span class="sw" style="background:var(--surface-2);"></span>
-        <span class="sw" style="background:#d9ecdf;"></span>
-        <span class="sw" style="background:#a9d6ba;"></span>
-        <span class="sw" style="background:#6fb68f;"></span>
-        <span class="sw" style="background:#2f7d5a;"></span>
+        <span class="sw lh0"></span>
+        <span class="sw lh1"></span>
+        <span class="sw lh2"></span>
+        <span class="sw lh3"></span>
+        <span class="sw lh4"></span>
       More</div>
     </div>
   </div>
