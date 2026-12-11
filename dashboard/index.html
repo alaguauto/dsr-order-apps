@@ -4340,7 +4340,45 @@
     // owner to update or remove the merge there, or Ajith's live Sales/
     // Collection figures below will keep over-counting the Vacant/AAA-
     // Direct dealers' Tally sales too.
-    { name: "AAA Direct", dsrName: "PETRONAS AAA DIRECT AREA SALES",       territory: "AAA Direct Area",   appTodayLtr: 0, appMonthLtr: 0, todayLtr: 0, monthLtr: null, target: 4500, collectionTarget: 1180153,  todayCollected: 0, monthCollected: null, lastMonthSameDateLtr: null, lastMonthFullLtr: null, lastMonthSameDate: null, lastMonthFull: null, avg6moLtr: null, avg6moRs: null, avg6moCollectedRs: null }
+    { name: "AAA Direct", dsrName: "PETRONAS AAA DIRECT AREA SALES",       territory: "AAA Direct Area",   appTodayLtr: 0, appMonthLtr: 0, todayLtr: 0, monthLtr: null, target: 4500, collectionTarget: 1180153,  todayCollected: 0, monthCollected: null, lastMonthSameDateLtr: null, lastMonthFullLtr: null, lastMonthSameDate: null, lastMonthFull: null, avg6moLtr: null, avg6moRs: null, avg6moCollectedRs: null },
+    // Bharathi added 11 Dec 2026 - the new rep covering the ~55-dealer
+    // leftover "Vacant" area from the old Saravanan split (see this file's
+    // own BEAT_AREA_NAMES_/MOM-panel comments, and Code.gs's
+    // DEALER_ROSTER_GROUP_TO_SHORT_DSR_). dsrName deliberately set to the
+    // OLD literal Tally group name "PETRONAS MDU AREA (SARAVANAN)", NOT his
+    // own app's new dsrName field ("PETRONAS SVG AREA (BHARATHI)") -
+    // checked both LiveDealerRoster (still being actively written today
+    // under the OLD name - his real current ~35-dealer list shows up fine)
+    // and LiveSales/LiveCollection (BOTH rows for this group are broken/
+    // frozen since 18-Sep-2026 - a stray timestamp sitting in the wrong
+    // column, no Last-Month figures at all - same staleness the MOM panel's
+    // own comment already flags, confirmed directly against the live sheet
+    // 11 Dec 2026) directly in the live Google Sheet before deciding this.
+    // Net effect: his dealerRoster-driven features (Top 5 Customers, Needs
+    // Attention, the aging/outstanding tables, the DSR - Outstanding &
+    // Target Tracker row) work correctly from day one; his
+    // todayLtr/monthLtr/todayCollected/monthCollected stay "waiting for
+    // sync" regardless of which name is used here, since that sheet's own
+    // row is broken, not just differently-keyed - fixing that needs the
+    // owner's Tally-side rename AND a tally_live_watcher.py fix, same
+    // already-pending two-step the MOM panel is waiting on. ONE KNOWN
+    // TRADE-OFF: fetchOne()'s "App-entered" secondary comparison line (the
+    // Orders sheet, which Bharathi's own app submits to under the NEW name)
+    // won't match this OLD dsrName, so appTodayLtr/appMonthLtr will stay 0
+    // even on days he places real orders - acceptable since that's only a
+    // secondary comparison line, not the main card figure. Flip dsrName to
+    // "PETRONAS SVG AREA (BHARATHI)" (and update this comment) once the
+    // owner finishes the Tally-side rename - that one line is the only
+    // change needed here at that point. target/collectionTarget both 0 for
+    // now, same as his own app's unset MONTHLY_TARGET_LTR/
+    // COLLECTION_TARGET_RS (carried over from Saravanan's app, which never
+    // had one either) - update both here and in bharathi/index.html
+    // together once the owner shares his real monthly target.
+    // collectionTarget: 0 also means applyLivePayloadToState_()'s own `if
+    // (d.collectionTarget <= 0) return;` guard skips his Collection fill
+    // entirely until a real target is set - same convention as every other
+    // target-less row.
+    { name: "Bharathi",  dsrName: "PETRONAS MDU AREA (SARAVANAN)",          territory: "Sivagangai Area",   appTodayLtr: 0, appMonthLtr: 0, todayLtr: 0, monthLtr: null, target: 0, collectionTarget: 0,  todayCollected: 0, monthCollected: null, lastMonthSameDateLtr: null, lastMonthFullLtr: null, lastMonthSameDate: null, lastMonthFull: null, avg6moLtr: null, avg6moRs: null, avg6moCollectedRs: null }
   ];
 
   // Top 5 panels' state, added 17 Sep 2026, switched to Tally-sourced
@@ -6750,7 +6788,10 @@
   // below can enumerate the same per-DSR breakdown, added 25 Sep 2026 at
   // the owner's request to expand each Total row and see its members.
   var PETRONAS_AREA_GROUPS_ = [
-    { key: 'madurai', label: 'Madurai Total Area', members: ['Arun', 'Ajith', 'Prabha'] },
+    // Bharathi added 11 Dec 2026 - same "Madurai Total Area" group the MOM
+    // panel's own KIDS object already puts his territory's Tally group
+    // (PETRONAS MDU AREA (SARAVANAN)) under - see that panel's comment.
+    { key: 'madurai', label: 'Madurai Total Area', members: ['Arun', 'Ajith', 'Prabha', 'Bharathi'] },
     { key: 'tvl', label: 'Tirunelveli Total Area', members: ['Madhu', 'Anandh', 'Nagaraj'] }
   ];
   // Shared row-builder for both the Sales (Ltr) and Collection (Rs) area
@@ -13915,7 +13956,8 @@
   // non-module script would otherwise have the second silently win.
   var PO_DSR_FOLDER_ = {
     "Prabha": "prabha", "Arun": "arun", "Nagaraj": "nagaraj", "Ajith": "ajith",
-    "Anandh": "anandh", "Madhu": "madhu", "AAA Direct": "aaadirect"
+    "Anandh": "anandh", "Madhu": "madhu", "AAA Direct": "aaadirect",
+    "Bharathi": "bharathi"
   };
   var PO_OUTSTANDING_WARN_DAYS_ = 90;
   var po_items = [];      // current DSR's DEFAULT_ITEMS, once loaded from their own app
@@ -15100,7 +15142,8 @@
     { label: "Ajith",   dsrsName: "Ajith" },
     { label: "Madhu",   dsrsName: "Madhu" },
     { label: "Nagaraj", dsrsName: "Nagaraj" },
-    { label: "Prabha",  dsrsName: "Prabha" }
+    { label: "Prabha",  dsrsName: "Prabha" },
+    { label: "Bharathi", dsrsName: "Bharathi" }
   ];
   // {monthKey, outstanding, dealerRoster} once fetched this session, or
   // null before the first fetch/if that month's Daily Freeze file isn't
@@ -15795,7 +15838,7 @@
   // fetch (same cadence as the task list itself) but preserves the
   // current selection when it's still a valid option, so the filter
   // doesn't silently reset under the owner every 60 seconds.
-  var TM_DSR_KNOWN_ORDER_ = ["Prabha", "Arun", "Nagaraj", "Ajith", "Anandh", "Madhu", "AAA Direct"];
+  var TM_DSR_KNOWN_ORDER_ = ["Prabha", "Arun", "Nagaraj", "Ajith", "Anandh", "Madhu", "AAA Direct", "Bharathi"];
   function populateTmDsrFilterOptions_(tasks) {
     var selEl = document.getElementById("tmDsrFilter");
     if (!selEl) return;
@@ -19164,7 +19207,7 @@
     // Dropdown order: same DSRs as the cards above, then the two field staff
     // who aren't order-app DSRs. Any other name found in the sheet is added
     // after these automatically.
-    var VR_DSR_ORDER = ["Prabha", "Arun", "Nagaraj", "Ajith", "Anandh", "Madhu", "Prakash", "Vimal"];
+    var VR_DSR_ORDER = ["Prabha", "Arun", "Nagaraj", "Ajith", "Anandh", "Madhu", "Bharathi", "Prakash", "Vimal"];
     var VR_DSR_LABEL = { "Prakash": "Prakash (CBE rep)", "Vimal": "Vimal (FMR)" };
     var VR_FOLLOWUP_CATS = {
       "Payment follow-up / promise": "Payment",
