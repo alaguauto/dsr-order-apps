@@ -3467,8 +3467,12 @@
 
      DSR-wise rows only (owner's own choice, not Dealer- or Beat-wise) -
      the 7 DSRs with their own order-slip app (AAA Direct, Anandh, Arun,
-     Ajith, Madhu, Nagaraj, Prabha); Vacant/Saravanan have no app so no
-     row. No new backend endpoint was needed for ANY of this - every
+     Ajith, Madhu, Nagaraj, Prabha); Vacant had no app so no row. 10 Dec
+     2026: Bharathi (the new rep on that former Vacant/Saravanan
+     territory) now has his own app too, but doesn't have a row here yet -
+     he has no DSRS[] card (same reason Vacant never did), and this panel
+     is driven off DSRS, not off the DSR-app registry directly. No new
+     backend endpoint was needed for ANY of this - every
      field already existed somewhere this dashboard already fetches. -->
 <div id="captureDsrOutstandingPlan" hidden>
   <details class="dsr-row" id="dscpDetails">
@@ -5406,17 +5410,27 @@
   // routes on one combined view wouldn't mean anything. Sunday
   // intentionally has no key anywhere here (sheet has no Sunday column
   // either) - matches this project's standing "Sunday is never a beat
-  // day" convention. AAA Direct and Saravanan(Vacant) intentionally absent
-  // below (no beat areas set yet in the sheet) - the Vacant/Saravanan
-  // bucket isn't even selectable here anyway, and 14 Nov 2026: Ajith's
-  // Tally figures are no longer folded with that bucket's - his own card
-  // below, scoped to exactly his own area.
+  // day" convention. AAA Direct intentionally absent below (no beat areas
+  // set yet in the sheet). 14 Nov 2026: Ajith's Tally figures are no
+  // longer folded with the old Vacant/Saravanan bucket's - his own card
+  // below, scoped to exactly his own area. 10 Dec 2026: Bharathi (the new
+  // rep who took over that former Vacant/Saravanan territory) now has an
+  // entry below too, carried over from his own order-slip app - but he
+  // still isn't in DSRS[] / this picker's <option> list below, same as
+  // Vacant never was, so it isn't selectable here yet; giving him a full
+  // DSR card (like Ajith got) is a separate follow-up, not done as part
+  // of this rename sweep.
   var BEAT_AREA_NAMES_ = {
+    "PETRONAS SVG AREA (BHARATHI)": { Mon: "Sivagangai, Kalaiyarkovil, Maravamangalam", Tue: "Karaikudi, Puduvayal", Wed: "Madhagupatti, Thirupathur, Singampunari", Thu: "Manamadurai, Thirupuvanam, Thirupachethi, Thirumoncholai", Fri: "Puliyadithampam, Kaikatti, Mangalakudi, Thondi", Sat: "Devakottai, Kallal" },
     "PETRONAS DINDIGUL AREA (ARUN)": { Mon: "Dindigul", Tue: "Nilakottai", Wed: "Vedasandur", Thu: "Oddanchatram", Fri: "Vadamadurai", Sat: "Natham" },
     "PETRONAS THENI AREA (PRABHA)": { Mon: "Theni", Tue: "Aundipatti", Wed: "Chinnamanur", Thu: "Cumbum", Fri: "Periyakulam", Sat: "Chinnamanur" },
     "PETRONAS NKL AREA (MADHU)": { Mon: "Nagercoil", Tue: "Marthandam", Wed: "Nagercoil", Thu: "Nagercoil", Fri: "Valliyur" },
     "PETRONAS VIRUDHUNAGAR AREA (NAGARAJ)": { Mon: "Kovilpatti", Tue: "Virudhunagar", Wed: "Sivakasi", Thu: "Dhalavaipuram", Fri: "Srivilliputhur", Sat: "Rajapalayam" },
-    "PETRONAS MDU AREA (AJITH)": { Mon: "Simmakkal", Tue: "Annanagar", Wed: "Villapuram", Thu: "Melur", Fri: "Usilampatti", Sat: "Thirumangalam" },
+    // Updated 10 Dec 2026 from the owner's own "Ajithkumar_PJP.xlsx" beat
+    // plan - was a single-town-per-day placeholder inherited from
+    // Chellamani's own area; now his real multi-town route (117 dealers
+    // across Mon-Sat, a working subset of his full ~260-dealer territory).
+    "PETRONAS MDU AREA (AJITH)": { Mon: "Simmakkal, Thirupalai, Sellur, Madurai, Karupayorani", Tue: "Byepass, Peraiyur, T.Kallupatti, Thirumangalam, Madurai, Thiruparankundram", Wed: "Annanagar, Viraganoor, Villapuram, Madurai", Thu: "Melur, Madurai", Fri: "Usilampatti, Byepass, Chekkanurani, Melur", Sat: "Byepass, Jaihindpuram, Villapuram, Madurai" },
     "PETRONAS TVL1 AREA (ANANDH)": { Mon: "Tirunelveli", Tue: "Tenkasi", Wed: "Surandai", Thu: "Ambasamudram", Fri: "Sankarankovil", Sat: "Tirunelveli (other side)" }
   };
   function renderSalesCollectionHeatmap_() {
@@ -18676,8 +18690,9 @@
   // edits this file by hand). It now sums the S.REP panel's own Plan
   // figures instead - whatever the owner has actually typed/saved there
   // (or, for a row he's never touched, that row's DSR-app default) - for
-  // the same 7 DSR rows DSRS[] always covered, PLUS the new "Vacant" row
-  // (added same day, see SREP_ROW_LABELS_ in Code.gs) - Pioneer/VARI/
+  // the same 7 DSR rows DSRS[] always covered, PLUS the "Vacant" row added
+  // 1 Dec 2026 (renamed "Bharathi" 10 Dec 2026 now that a rep has taken
+  // over that territory - see SREP_ROW_LABELS_ in Code.gs) - Pioneer/VARI/
   // Aarav stay excluded, same as before ("IF VARI AND PIONEER WE DONT
   // FOLLOW HERE LEAVE IT").
   //
@@ -18690,7 +18705,7 @@
   // fetch in the background; renderDaywiseSalesCollection_() is called
   // again once it resolves so the real numbers replace the dashes
   // without the owner having to do anything.
-  var DAYWISE_SREP_TARGET_LABELS_ = ["AAA", "Anandh", "Arun", "Ajith", "Madhu", "Nagaraj", "Prabha", "Vacant"];
+  var DAYWISE_SREP_TARGET_LABELS_ = ["AAA", "Anandh", "Arun", "Ajith", "Madhu", "Nagaraj", "Prabha", "Bharathi"];
   var DAYWISE_SREP_TARGETS_ = {}; // {"yyyy-MM": {salesTarget, collectionTarget}}
   var DAYWISE_SREP_TARGETS_FETCHING_ = {}; // {"yyyy-MM": true} - de-dupes in-flight fetches
   function fetchDaywiseSrepTargets_(monthKeyDashed) {
@@ -18971,7 +18986,7 @@
     var ROWS = [
       ['PETRONAS AAA DIRECT AREA SALES', 0, 'AAA Direct'], ['PETRONAS MADURAI TOTAL AREA', 0, null],
       ['PETRONAS DHARAPURAM AREA (ARUN)', 1, 'Arun'], ['PETRONAS DINDIGUL AREA (ARUN)', 1, 'Arun'],
-      ['PETRONAS MDU AREA (AJITH)', 1, 'Ajith'], ['PETRONAS MDU AREA (SARAVANAN)', 1, 'Vacant'],
+      ['PETRONAS MDU AREA (AJITH)', 1, 'Ajith'], ['PETRONAS MDU AREA (SARAVANAN)', 1, 'Bharathi'],
       ['PETRONAS THENI AREA (PRABHA)', 1, 'Prabha'], ['PETRONAS OTHER AREA', 0, null],
       ['PETRONAS RAMNAD AREA (PIONEER)', 0, null], ['PETRONAS TIRUNELVELI TOTAL AREA', 0, null],
       ['PETRONAS NKL AREA (MADHU)', 1, 'Madhu'], ['PETRONAS TVL1 AREA (ANANDH)', 1, 'Anandh'],
@@ -18983,7 +18998,17 @@
     };
     // Only these come live from the Tally sync's LiveSales / LiveCollection
     // (Saravanan's row there stopped updating 18 Sep 2026, so it stays on
-    // the history sheet like Dharapuram / Other / Ramnad).
+    // the history sheet like Dharapuram / Other / Ramnad. 10 Dec 2026:
+    // Bharathi has now taken over this territory, but the Tally LEDGER
+    // GROUP itself is still named "PETRONAS MDU AREA (SARAVANAN)" below -
+    // left unchanged on purpose, since that string has to match whatever
+    // Tally's own export actually calls this group. Only the display
+    // label (3rd column, used for Area-Manager login scoping) was renamed
+    // to "Bharathi". Once the owner renames the Tally group itself to
+    // "PETRONAS SVG AREA (BHARATHI)" AND updates tally_live_watcher.py to
+    // match, the group-name string here (and in KIDS/ROWS's 1st column)
+    // needs the same rename, and this row can likely move into
+    // LIVE_GROUPS below instead of staying on the history sheet).
     var LIVE_GROUPS = ['PETRONAS THENI AREA (PRABHA)', 'PETRONAS DINDIGUL AREA (ARUN)', 'PETRONAS VIRUDHUNAGAR AREA (NAGARAJ)', 'PETRONAS MDU AREA (AJITH)', 'PETRONAS TVL1 AREA (ANANDH)', 'PETRONAS NKL AREA (MADHU)', 'PETRONAS AAA DIRECT AREA SALES'];
     var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
