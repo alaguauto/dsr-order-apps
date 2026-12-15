@@ -3466,13 +3466,13 @@
      since the month opened, negative means it shrank.
 
      DSR-wise rows only (owner's own choice, not Dealer- or Beat-wise) -
-     the 7 DSRs with their own order-slip app (AAA Direct, Anandh, Arun,
+     the DSRs with their own order-slip app (AAA Direct, Anandh, Arun,
      Ajith, Madhu, Nagaraj, Prabha); Vacant had no app so no row. 10 Dec
      2026: Bharathi (the new rep on that former Vacant/Saravanan
-     territory) now has his own app too, but doesn't have a row here yet -
-     he has no DSRS[] card (same reason Vacant never did), and this panel
-     is driven off DSRS, not off the DSR-app registry directly. No new
-     backend endpoint was needed for ANY of this - every
+     territory) now has his own app too - 11 Dec 2026, he got a real
+     DSRS[] card (see that array's own comment) and a DSCP_ROWS_ row to
+     match, so this panel now covers him too, same as every other DSR app.
+     No new backend endpoint was needed for ANY of this - every
      field already existed somewhere this dashboard already fetches. -->
 <div id="captureDsrOutstandingPlan" hidden>
   <details class="dsr-row" id="dscpDetails">
@@ -4344,41 +4344,61 @@
     // Bharathi added 11 Dec 2026 - the new rep covering the ~55-dealer
     // leftover "Vacant" area from the old Saravanan split (see this file's
     // own BEAT_AREA_NAMES_/MOM-panel comments, and Code.gs's
-    // DEALER_ROSTER_GROUP_TO_SHORT_DSR_). dsrName deliberately set to the
-    // OLD literal Tally group name "PETRONAS MDU AREA (SARAVANAN)", NOT his
-    // own app's new dsrName field ("PETRONAS SVG AREA (BHARATHI)") -
-    // checked both LiveDealerRoster (still being actively written today
-    // under the OLD name - his real current ~35-dealer list shows up fine)
-    // and LiveSales/LiveCollection (BOTH rows for this group are broken/
-    // frozen since 18-Sep-2026 - a stray timestamp sitting in the wrong
-    // column, no Last-Month figures at all - same staleness the MOM panel's
-    // own comment already flags, confirmed directly against the live sheet
-    // 11 Dec 2026) directly in the live Google Sheet before deciding this.
-    // Net effect: his dealerRoster-driven features (Top 5 Customers, Needs
-    // Attention, the aging/outstanding tables, the DSR - Outstanding &
-    // Target Tracker row) work correctly from day one; his
-    // todayLtr/monthLtr/todayCollected/monthCollected stay "waiting for
-    // sync" regardless of which name is used here, since that sheet's own
-    // row is broken, not just differently-keyed - fixing that needs the
-    // owner's Tally-side rename AND a tally_live_watcher.py fix, same
-    // already-pending two-step the MOM panel is waiting on. ONE KNOWN
-    // TRADE-OFF: fetchOne()'s "App-entered" secondary comparison line (the
-    // Orders sheet, which Bharathi's own app submits to under the NEW name)
-    // won't match this OLD dsrName, so appTodayLtr/appMonthLtr will stay 0
-    // even on days he places real orders - acceptable since that's only a
-    // secondary comparison line, not the main card figure. Flip dsrName to
-    // "PETRONAS SVG AREA (BHARATHI)" (and update this comment) once the
-    // owner finishes the Tally-side rename - that one line is the only
-    // change needed here at that point. target/collectionTarget both 0 for
-    // now, same as his own app's unset MONTHLY_TARGET_LTR/
-    // COLLECTION_TARGET_RS (carried over from Saravanan's app, which never
-    // had one either) - update both here and in bharathi/index.html
-    // together once the owner shares his real monthly target.
-    // collectionTarget: 0 also means applyLivePayloadToState_()'s own `if
-    // (d.collectionTarget <= 0) return;` guard skips his Collection fill
-    // entirely until a real target is set - same convention as every other
-    // target-less row.
-    { name: "Bharathi",  dsrName: "PETRONAS MDU AREA (SARAVANAN)",          territory: "Sivagangai Area",   appTodayLtr: 0, appMonthLtr: 0, todayLtr: 0, monthLtr: null, target: 0, collectionTarget: 0,  todayCollected: 0, monthCollected: null, lastMonthSameDateLtr: null, lastMonthFullLtr: null, lastMonthSameDate: null, lastMonthFull: null, avg6moLtr: null, avg6moRs: null, avg6moCollectedRs: null }
+    // DEALER_ROSTER_GROUP_TO_SHORT_DSR_). INITIALLY (11 Dec 2026) dsrName
+    // was deliberately kept on the OLD literal Tally group name "PETRONAS
+    // MDU AREA (SARAVANAN)" instead of his own app's new dsrName field
+    // ("PETRONAS SVG AREA (BHARATHI)"), because that old group still had
+    // SOME live data - but LiveDealerRoster's "SARAVANAN" bucket turned out
+    // to contain 66 dealers that are ALSO under Ajith's own group (confirmed
+    // 12 Dec 2026 against the live sheet), so this card's dealerRoster-
+    // driven features (Dealer Review table, Dealers-billed/MB count) were
+    // silently pulling in a big chunk of Ajith's real business. Owner
+    // uploaded Bharathi's correct Tally master list on 12 Dec 2026 (58
+    // dealers, reconciled into DealerMeta the same day - see
+    // claude/bharathi-dealermeta-reconciliation-2026-12-12.md), and chose
+    // (12 Dec 2026) to flip to the clean "PETRONAS SVG AREA (BHARATHI)"
+    // name now rather than keep the contaminated one. KNOWN TRADE-OFF AT
+    // SWITCH TIME: as of 12 Dec 2026 this new group name does not yet
+    // appear anywhere in LiveDealerRoster or LiveSales/LiveCollection -
+    // tally_live_watcher.py on the owner's Tally machine hasn't started
+    // reporting under it yet - so immediately after this switch:
+    // todayLtr/monthLtr/todayCollected/monthCollected show "waiting for
+    // sync" (entry lookups in applyLivePayloadToState_() just find nothing,
+    // same as any never-synced DSR), the "Dealers billed (MB)" line
+    // disappears (dealerRoster[d.dsrName] is now an empty list, so
+    // countMB_()/mbLineHtml_() return 0/''), and the other dealerRoster-
+    // driven panels (Top 5 Customers on THIS dashboard, Needs Attention,
+    // the aging/outstanding tables, the DSR - Outstanding & Target Tracker
+    // row) go empty for him too - all strictly better than showing Ajith's
+    // dealers under Bharathi's name, but a real step backward from the
+    // partial live data the old name gave. DealerMeta-driven features are
+    // UNAFFECTED by this switch (they were never keyed off dsrName/
+    // dealerRoster) - specifically each DSR app's own "Top customers"
+    // Top-5 mode and the Dealer Targets panel, both via
+    // handleDealerTargetsGet_() in Code.gs, which matches on DealerMeta's
+    // short "Bharathi" name and now covers all 55 of his DealerMeta
+    // dealers. Everything above should start populating on its own, with
+    // no further change needed here, once the owner finishes renaming the
+    // group in Tally and tally_live_watcher.py starts emitting rows under
+    // "PETRONAS SVG AREA (BHARATHI)". ALSO NOTE: the separate MOM ("Full
+    // Petronas This Month Collection") panel's ROWS/KIDS/LIVE_GROUPS lists
+    // further down this file still reference the OLD "SARAVANAN" string on
+    // purpose - deliberately NOT renamed here, since that panel's history
+    // rows are keyed by whatever name MasterFileHistory recorded for past
+    // months, and renaming the lookup key would silently drop Bharathi's/
+    // Saravanan's past-month figures from that table. That panel's rename
+    // is its own follow-up, to happen together with the watcher update,
+    // not as part of this change.
+    // target/collectionTarget set 15 Dec 2026 (owner typed 3500 Ltr / Rs
+    // 860000 into the S.REP panel's Bharathi row for Dec 2026 - see
+    // Code.gs's SREP_DEFAULT_PLAN_ "Bharathi" entry and
+    // bharathi/index.html's matching MONTHLY_TARGET_LTR/
+    // COLLECTION_TARGET_RS, both updated the same day) - this hardcoded
+    // pair is NOT auto-synced from SrepMonthlyPlan the way his own app's
+    // targets are (fetchSrepPlanTarget_() there has no dashboard-side
+    // twin), so update it by hand here whenever his S.REP Plan changes,
+    // same as every other DSR row below/above.
+    { name: "Bharathi",  dsrName: "PETRONAS SVG AREA (BHARATHI)",          territory: "Sivagangai Area",   appTodayLtr: 0, appMonthLtr: 0, todayLtr: 0, monthLtr: null, target: 3500, collectionTarget: 860000,  todayCollected: 0, monthCollected: null, lastMonthSameDateLtr: null, lastMonthFullLtr: null, lastMonthSameDate: null, lastMonthFull: null, avg6moLtr: null, avg6moRs: null, avg6moCollectedRs: null }
   ];
 
   // Top 5 panels' state, added 17 Sep 2026, switched to Tally-sourced
@@ -10651,7 +10671,7 @@
         : dvcFormatDateLabel_(dvcSelectedDateIso_) + '’s beat-plan dealers vs that day’s Shop Visit Remarks log · Owner only';
     }
     if (!dealerVisitCheckData_.length) {
-      wrap.innerHTML = '<p style="font-size:12.5px;color:var(--ink-muted);">No beat-day dealers found for this date across the 7 DSRs &mdash; check back after the beat plan is set, or the response hasn&rsquo;t arrived yet.</p>';
+      wrap.innerHTML = '<p style="font-size:12.5px;color:var(--ink-muted);">No beat-day dealers found for this date across the DSRs &mdash; check back after the beat plan is set, or the response hasn&rsquo;t arrived yet.</p>';
       renderDvcRecentDecisions_();
       return;
     }
