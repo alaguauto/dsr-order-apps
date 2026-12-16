@@ -1779,6 +1779,19 @@
           <div class="dealer-note" id="dealerNote"></div>
           <div class="dealer-note" id="dealerVisitNote"></div>
           <div class="dealer-note" id="dealerLastOrderNote"></div>
+          <!-- "New customer" toggle - added 16 Dec 2026, proven on AAA Direct
+               first (owner's "new/unproven feature -> AAA Direct first" rule),
+               then rolled out to every DSR app the same day ("IMPLEMENT WITH
+               ALL DSR"). Distinct from just typing an unlisted name above
+               (that still saves as a real order straight away, unchanged) -
+               this is for a genuine prospect with NO Tally ledger yet:
+               checking it switches the Confirm button to "Save for later"
+               instead of a real order, see newPartyToggle's change handler
+               and savePendingNewPartyOrder_() further down. -->
+          <label class="new-party-toggle" id="newPartyToggleWrap" style="display:flex;align-items:flex-start;gap:7px;margin-top:8px;font-size:12.5px;color:var(--ink-muted);cursor:pointer;">
+            <input type="checkbox" id="newPartyToggle" style="width:auto;margin:2px 0 0;flex:none;">
+            <span>New customer — not in Tally yet. Just pick items for them; this won't be saved as a real order until you assign it to their real dealer name later.</span>
+          </label>
         </div>
         <div class="field">
           <label for="deliveryDate">Delivery Date</label>
@@ -1795,6 +1808,17 @@
       <summary>Manage dealers <span id="dealerCountLabel" class="num" style="font-weight:500;"></span></summary>
       <div class="manage-body">
         <div id="manageDealerList"></div>
+      </div>
+    </details>
+
+    <!-- "Pending new customers" - added 16 Dec 2026, see the Dealer Name
+         field's new-party-toggle comment above and savePendingNewPartyOrder_()/
+         fetchPendingNewPartyList_() further down for the full feature. -->
+    <details class="manage" id="pendingNewPartyDetails" hidden>
+      <summary>Pending new customers <span id="pendingNewPartyCount" class="num" style="font-weight:500;"></span></summary>
+      <div class="manage-body">
+        <p class="hint">Items picked for a brand-new customer, held here — not saved as a real order. Once their name shows up above in your dealer list, tap "Assign to dealer" to apply these same items to them.</p>
+        <div id="pendingNewPartyList"></div>
       </div>
     </details>
 
@@ -2146,6 +2170,14 @@
   var confirmBtn = document.getElementById("confirmBtn");
   var confirmBtnLabel = document.getElementById("confirmBtnLabel");
   var previewBtn = document.getElementById("previewBtn");
+  // "New customer" pending-order toggle - see the HTML comment above
+  // #newPartyToggleWrap for the full feature.
+  var newPartyToggle = document.getElementById("newPartyToggle");
+  var newPartyToggleWrap = document.getElementById("newPartyToggleWrap");
+  var pendingNewPartyDetailsEl = document.getElementById("pendingNewPartyDetails");
+  var pendingNewPartyListEl = document.getElementById("pendingNewPartyList");
+  var pendingNewPartyCountEl = document.getElementById("pendingNewPartyCount");
+  var pendingNewPartyItems_ = []; // this DSR's own cached list from the last fetch
   var toastEl = document.getElementById("toast");
   var targetStripEl = document.getElementById("targetStrip");
   var collectionStripEl = document.getElementById("collectionStrip");
@@ -3033,6 +3065,147 @@
     return { lines: lines, totalLtr: Math.round(totalLtr * 100) / 100 };
   }
 
+  // ---- "New customer" pending orders (not a real order yet) ----
+  // Added 16 Dec 2026, proven on AAA Direct first, then rolled out to every
+  // DSR app the same day - see the owner's own request (typing a new
+  // customer's name and picking items for them, without that counting as a
+  // real order until the office creates them in Tally) and the backend
+  // comment above handlePendingNewPartySave_() in Code.gs for the full
+  // story. Distinct from the long-standing "type any unlisted name and it
+  // saves as a real order anyway" behavior this Dealer Name field already
+  // has - that path is unchanged, for a dealer simply missing from
+  // DealerMeta. This path is for a genuine prospect with no Tally ledger
+  // at all.
+  function savePendingNewPartyOrder_() {
+    var snap = collectOrderItemsForSave();
+    if (!snap.lines.length) { showToast("Add at least one item first"); return; }
+    var typedName = dealerInput.value.trim();
+    if (!typedName) { showToast("Type the new customer's name first"); return; }
+    if (!apiConfigured()) { showToast("Couldn't save — app isn't set up yet"); return; }
+    postToApi("savePendingNewParty", {
+      dsrName: document.getElementById("dsrName").value || "",
+      typedName: typedName,
+      items: snap.lines,
+      totalLtr: snap.totalLtr
+    }).then(function (res) {
+      if (res && res.ok) {
+        showToast("Saved — pick their real name once it's in Tally");
+        finishOrderSave();
+        newPartyToggle.checked = false;
+        updateNewPartyMode_();
+        fetchPendingNewPartyList_();
+      } else {
+        showToast("Couldn't save — try again");
+      }
+    }).catch(function () {
+      showToast("Couldn't save — check connection and try again");
+    });
+  }
+
+  // Toggles the Confirm button between its normal "save a real order" mode
+  // and "save for a new customer" mode. Kept out of the normal dealer-
+  // matching/overdue-block logic entirely (renderSummary() above already
+  // only cares about hasQty/hasDealer, which still applies either way).
+  function updateNewPartyMode_() {
+    if (newPartyToggle.checked) {
+      confirmBtnLabel.textContent = "Save for later — new customer";
+    } else if (!editingOrderId) {
+      confirmBtnLabel.textContent = "Confirm order — save";
+    }
+  }
+  if (newPartyToggle) {
+    newPartyToggle.addEventListener("change", updateNewPartyMode_);
+  }
+
+  function fetchPendingNewPartyList_() {
+    if (!pendingNewPartyDetailsEl || !apiConfigured()) return;
+    var dsrNameVal = document.getElementById("dsrName").value || "";
+    var url = ORDERS_API_URL + "?type=pendingNewParty&dsrName=" + encodeURIComponent(dsrNameVal) + "&_ts=" + Date.now();
+    fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (res) {
+      pendingNewPartyItems_ = (res && res.ok && res.pending) ? res.pending : [];
+      renderPendingNewPartyList_();
+    }).catch(function () { /* leave last-known list showing rather than blank it on a blip */ });
+  }
+
+  function renderPendingNewPartyList_() {
+    if (!pendingNewPartyDetailsEl) return;
+    pendingNewPartyDetailsEl.hidden = pendingNewPartyItems_.length === 0;
+    pendingNewPartyCountEl.textContent = pendingNewPartyItems_.length ? "(" + pendingNewPartyItems_.length + ")" : "";
+    if (!pendingNewPartyItems_.length) { pendingNewPartyListEl.innerHTML = ""; return; }
+    pendingNewPartyListEl.innerHTML = pendingNewPartyItems_.map(function (p) {
+      var itemSummary = (p.items || []).map(function (l) { return l.name + " (" + l.qty + (l.unit === "Nos" ? " Nos" : " Ltr eq.") + ")"; }).join(", ");
+      var dateLabel = "";
+      try { dateLabel = new Date(p.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }); } catch (e) { /* ignore */ }
+      return '<div class="manage-row" style="flex-direction:column;align-items:flex-start;gap:4px;">' +
+        '<div class="manage-row-name"><b>' + escapeHtml(p.typedName) + '</b><br>' +
+        '<span class="hint" style="margin:2px 0 0;">' + escapeHtml(dateLabel) + ' — ' + formatNum(p.totalLtr || 0) + ' Ltr — ' + escapeHtml(itemSummary) + '</span></div>' +
+        '<div style="display:flex;gap:8px;margin-top:2px;">' +
+        '<button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" data-pnp-assign="' + escapeHtml(p.id) + '">Assign to dealer</button>' +
+        '<button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" data-pnp-discard="' + escapeHtml(p.id) + '">Discard</button>' +
+        '</div></div>';
+    }).join("");
+  }
+
+  function discardPendingNewParty_(id) {
+    if (!apiConfigured()) return;
+    postToApi("deletePendingNewParty", { id: id, assigned: false }).then(function (res) {
+      if (res && res.ok) {
+        showToast("Discarded");
+        fetchPendingNewPartyList_();
+      } else {
+        showToast("Couldn't discard — try again");
+      }
+    }).catch(function () { showToast("Couldn't discard — check connection and try again"); });
+  }
+
+  // "Assign to dealer" - loads this pending entry's saved items into the
+  // current order and opens Manage Dealers so the DSR can click the real
+  // dealer name now that it's synced in (same click-to-select flow every
+  // dealer list already uses, selectDealerForOrder_() above). The pending
+  // row itself is only marked "assigned" once the DSR actually confirms
+  // the resulting real order below (see confirmBtn's click handler) -
+  // tapping "Assign to dealer" alone doesn't save anything yet, so a DSR
+  // who picks the wrong entry can just pick another one instead.
+  var assigningPendingId_ = null;
+  function startAssignPendingNewParty_(id) {
+    var p = pendingNewPartyItems_.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    qty = {};
+    qtyUnit = {};
+    var skipped = [];
+    (p.items || []).forEach(function (line) {
+      var it = items.filter(function (x) { return x.id === line.id; })[0];
+      if (!it) { skipped.push(line.name); return; }
+      qty[it.id] = line.qty;
+      if (line.unit === "Nos" && isNosEligible(it)) qtyUnit[it.id] = "nos";
+    });
+    assigningPendingId_ = id;
+    newPartyToggle.checked = false;
+    updateNewPartyMode_();
+    dealerInput.value = "";
+    renderDealerNote();
+    renderItemList();
+    renderSummary();
+    if (manageDealersDetailsEl) manageDealersDetailsEl.open = true;
+    if (pendingNewPartyDetailsEl) pendingNewPartyDetailsEl.open = false;
+    showToast(skipped.length ? "Loaded — note: " + skipped.join(", ") + " no longer in catalog" : "Items loaded — tap " + p.typedName + "'s real name below, then Confirm");
+    if (manageDealersDetailsEl && typeof manageDealersDetailsEl.scrollIntoView === "function") {
+      manageDealersDetailsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+  if (pendingNewPartyListEl) {
+    pendingNewPartyListEl.addEventListener("click", function (e) {
+      var assignBtn = e.target.closest("[data-pnp-assign]");
+      if (assignBtn) { startAssignPendingNewParty_(assignBtn.getAttribute("data-pnp-assign")); return; }
+      var discardBtn = e.target.closest("[data-pnp-discard]");
+      if (discardBtn) {
+        if (window.confirm("Discard this pending customer's saved items? This can't be undone.")) {
+          discardPendingNewParty_(discardBtn.getAttribute("data-pnp-discard"));
+        }
+      }
+    });
+  }
+
   function copyTextToClipboard(text) {
     function fallbackCopy() {
       var ta = document.createElement("textarea");
@@ -3073,11 +3246,15 @@
       confirmBtnLabel.textContent = "Update order — save";
       editingBannerDealer.textContent = order.dealer || "—";
       editingBanner.hidden = false;
+      // Editing a real saved order is never also a "new customer" entry -
+      // hide the toggle so it can't be checked mid-edit.
+      if (newPartyToggleWrap) newPartyToggleWrap.hidden = true;
     } else {
       editingOrderId = null;
       editingOrderMeta = null;
-      confirmBtnLabel.textContent = "Confirm order — save";
       editingBanner.hidden = true;
+      if (newPartyToggleWrap) newPartyToggleWrap.hidden = false;
+      updateNewPartyMode_();
     }
   }
 
@@ -3107,6 +3284,9 @@
     dealerInput.value = "";
     deliveryDateInput.value = todayISO();
     setEditingState(null);
+    assigningPendingId_ = null;
+    if (newPartyToggle) newPartyToggle.checked = false;
+    updateNewPartyMode_();
     hideDealerDropdown();
     renderDealerNote();
     renderItemList();
@@ -4251,9 +4431,19 @@
       showToast("Couldn't save — app isn't set up yet");
       return;
     }
+    // Captured before finishOrderSave() clears it - see
+    // startAssignPendingNewParty_()/finishOrderSave() above. Marks that
+    // pending "new customer" entry as resolved once this real order for
+    // their now-real dealer name has actually gone through below.
+    var pendingIdToResolve_ = assigningPendingId_;
     applyOptimisticOrder(action, payload, prevEditId);
     finishOrderSave();
     showSentReminder(orderText);
+    function resolvePendingIfAny_() {
+      if (!pendingIdToResolve_) return;
+      postToApi("deletePendingNewParty", { id: pendingIdToResolve_, assigned: true })
+        .then(fetchPendingNewPartyList_).catch(function () { /* harmless if this retry is missed - DSR can still Discard it by hand */ });
+    }
     postToApi(action, payload).then(function (res) {
       if (res && res.ok) {
         showToast(wasEditing ? "Order updated" : "Order saved");
@@ -4261,15 +4451,18 @@
         // Script / Sheets read-after-write lag (see fetchOrdersSummary) instead of
         // letting a too-early GET wipe the order we just showed back to 0/empty.
         fetchOrdersSummary({ action: action, payload: payload, retriesLeft: 3 });
+        resolvePendingIfAny_();
       } else {
         queuePendingOrder(action, payload);
         showToast("Saved offline — will sync when you're back online");
         fetchOrdersSummary();
+        resolvePendingIfAny_();
       }
     }).catch(function () {
       queuePendingOrder(action, payload);
       showToast("Saved offline — will sync when you're back online");
       fetchOrdersSummary();
+      resolvePendingIfAny_();
     });
   }
 
@@ -6145,11 +6338,16 @@
   function initOrders() {
     fetchOrdersSummary();
     flushPendingQueue();
+    fetchPendingNewPartyList_();
     window.addEventListener("online", function () { flushPendingQueue(); fetchOrdersSummary(); });
     // Light polling so a saved-on-another-day order or teammate action (once this is ever
     // extended) shows up without a manual refresh, and so a queued offline save gets a
     // regular chance to flush.
     setInterval(function () { flushPendingQueue(); fetchOrdersSummary(); }, 60000);
+    // Same light polling for pending new-customer entries, so one showing
+    // up (or getting resolved on another device) doesn't need a manual
+    // refresh either.
+    setInterval(fetchPendingNewPartyList_, 60000);
   }
 
   function showToast(msg, ms) {
@@ -6338,6 +6536,9 @@
     dealerInput.value = "";
     deliveryDateInput.value = todayISO();
     setEditingState(null);
+    assigningPendingId_ = null;
+    if (newPartyToggle) newPartyToggle.checked = false;
+    updateNewPartyMode_();
     hideDealerDropdown();
     renderDealerNote();
     renderItemList();
@@ -6345,10 +6546,17 @@
     showToast("Order cleared");
   });
 
-  // Confirm order: saves/updates the order record only. To send it, use Preview -> Copy
-  // (or the "Share report on WhatsApp" button for the Today/Month/Target/Balance summary).
+  // Confirm order: saves/updates the order record only (or, in "new
+  // customer" mode, saves the picked items as a pending entry instead -
+  // see savePendingNewPartyOrder_() above). To send a real order, use
+  // Preview -> Copy (or the "Share report on WhatsApp" button for the
+  // Today/Month/Target/Balance summary).
   confirmBtn.addEventListener("click", function () {
     if (confirmBtn.disabled) return;
+    if (newPartyToggle && newPartyToggle.checked) {
+      savePendingNewPartyOrder_();
+      return;
+    }
     saveOrder(buildOrderText());
   });
 

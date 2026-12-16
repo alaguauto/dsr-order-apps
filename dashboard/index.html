@@ -3515,6 +3515,30 @@
   </details>
 </div>
 
+<!-- "Pending new customers" (across every DSR app), added 16 Dec 2026 -
+     owner's request, piloted on AAA Direct's app only so far (see the DSR
+     app's own comment above #newPartyToggleWrap and Code.gs's
+     handlePendingNewPartySave_() for the full feature). Owner-only, per
+     the owner's own "YES ONLY TO MYSELF" when asked whether managers
+     should see this - enforced SERVER-SIDE too (handlePendingNewPartyAllGet_
+     in Code.gs checks the session's role itself, not just this hide),
+     since it's a prospect pipeline, not operational data every manager
+     needs. Same gating convention as dscpBlock/archiveBlock/teamSummaryBlock
+     above (role !== 'Owner' -> hidden). -->
+<div id="capturePendingNewParty" hidden>
+  <details class="dsr-row" id="pendingNewPartyDashDetails">
+    <summary class="dsr-row-summary">
+      <span class="dsr-row-toggle" aria-hidden="true"></span>
+      <span class="dsr-row-headtext"><span class="card-name">Pending new customers</span>
+        <span class="card-territory" id="pendingNewPartyDashCount">Owner only</span></span>
+    </summary>
+    <div class="dsr-row-body">
+      <p class="section-label" style="margin:0 0 8px;font-weight:400;color:var(--ink-muted);">Items DSRs have picked for brand-new customers not yet in Tally — these aren't real orders yet. Once you create the party in Tally, the DSR assigns these same items to the real dealer name from their own app.</p>
+      <div id="pendingNewPartyDashList"></div>
+    </div>
+  </details>
+</div>
+
 <!-- Master File ("Plan") + Day Book - item-wise & dealer-wise summary,
      added 11 Oct 2026 at the owner's request. Both directions ("WANT
      BOTH"), dashboard-only ("DASHBOARD ONLY") - see
@@ -9203,6 +9227,46 @@
         renderSchemeValidity_();
       })
       .catch(function () { /* best-effort - panel just keeps showing its last/loading state */ });
+  }
+
+  // "Pending new customers" - added 16 Dec 2026, Owner only - see the HTML
+  // comment above #capturePendingNewParty for the full feature. typedName
+  // is free text a DSR typed, so it's escaped for TEXT content here (not
+  // just attributes like escapeAttr_ above handles) via a small local
+  // helper rather than reusing escapeAttr_, which doesn't escape &lt;/&gt;.
+  function pnpEscapeHtml_(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fetchPendingNewPartyAll_() {
+    if (typeof ORDERS_API_URL !== "string") return;
+    fetch(ORDERS_API_URL + "?type=pendingNewPartyAll&sessionId=" + encodeURIComponent(CURRENT_SESSION_ID || "") + "&_ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        renderPendingNewPartyAll_((data && data.ok && data.pending) || []);
+      })
+      .catch(function () { /* best-effort - panel just keeps showing its last/loading state */ });
+  }
+  var PENDING_NEW_PARTY_TABLE_HEAD_ = '<thead><tr><th>DSR</th><th>Customer</th><th>Items</th><th>Total Ltr</th><th>Date</th></tr></thead>';
+  function renderPendingNewPartyAll_(list) {
+    var countEl = document.getElementById('pendingNewPartyDashCount');
+    var listEl = document.getElementById('pendingNewPartyDashList');
+    if (!listEl) return;
+    if (countEl) countEl.textContent = list.length ? list.length + ' waiting' : 'Owner only';
+    if (!list.length) {
+      listEl.innerHTML = '<p class="empty-note" style="font-size:12.5px;color:var(--ink-muted);">No pending new-customer entries right now.</p>';
+      return;
+    }
+    var rowsHtml = list.map(function (p) {
+      var itemSummary = (p.items || []).map(function (l) { return l.name + ' (' + l.qty + (l.unit === 'Nos' ? ' Nos' : ' Ltr eq.') + ')'; }).join(', ');
+      var dateLabel = '';
+      try { dateLabel = new Date(p.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { /* ignore */ }
+      return '<tr><td>' + pnpEscapeHtml_(p.dsrName) + '</td><td>' + pnpEscapeHtml_(p.typedName) + '</td>' +
+        '<td>' + pnpEscapeHtml_(itemSummary) + '</td><td class="num">' + fmt(p.totalLtr || 0) + '</td>' +
+        '<td>' + pnpEscapeHtml_(dateLabel) + '</td></tr>';
+    }).join('');
+    listEl.innerHTML = ageTableWrap_(PENDING_NEW_PARTY_TABLE_HEAD_, rowsHtml, 'wide');
   }
 
   // The one open (Active or Upcoming) episode on an item, if any - by
@@ -16752,6 +16816,17 @@
     if (dscpBlock) dscpBlock.hidden = (role !== 'Owner');
     if (role === 'Owner' && typeof dscp_fetchOpeningIfNeeded_ === "function") {
       dscp_fetchOpeningIfNeeded_(dscp_render_);
+    }
+    // "Pending new customers", added 16 Dec 2026 - Owner only, same gating
+    // as dscpBlock just above. See the HTML comment above
+    // #capturePendingNewParty and fetchPendingNewPartyAll_() below for the
+    // full feature - enforced server-side too (handlePendingNewPartyAllGet_
+    // in Code.gs refuses a non-Owner session on its own).
+    var pendingNewPartyBlock = document.getElementById('capturePendingNewParty');
+    if (pendingNewPartyBlock) pendingNewPartyBlock.hidden = (role !== 'Owner');
+    if (role === 'Owner' && typeof fetchPendingNewPartyAll_ === "function") {
+      fetchPendingNewPartyAll_();
+      setInterval(fetchPendingNewPartyAll_, 60000);
     }
     // S.REP - Sales & Collection Plan panel, added 4 Nov 2026 - see the
     // HTML comment above #captureSrepPlan. Sits above Master File on the
