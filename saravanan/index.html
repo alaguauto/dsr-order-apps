@@ -2341,6 +2341,37 @@
       if (!byGroup[g]) { byGroup[g] = []; groupOrder.push(g); }
       byGroup[g].push(it);
     });
+    // Within each group, order by pack/qty size (sizeLtr) ascending instead of
+    // alphabetically by name - e.g. MCO - SPRINTA shows 0.6 LIT, then 0.8 LIT,
+    // then 0.9 LIT, then 1 LIT... (owner: "sort out of their qty size... not in
+    // alphabet wise sort", 21 Dec 2026). Items with no sizeLtr sort first
+    // (treated as 0). For items that tie on size, break the tie by the
+    // LEADING NUMBER in the name compared numerically (not as text) - e.g.
+    // at size 1 LIT, "5W30 1 LIT..." (5) now sorts before "20W50 1 LIT..."
+    // (20), instead of "20..." winning on a plain string/char compare just
+    // because '2' < '5' as a character (owner: "check for 1st qty and next
+    // with the first letter of item... 5 is smaller", 22 Dec 2026). Falls
+    // back to a plain locale compare when a name has no leading number.
+    function itemNameNaturalCompare_(a, b) {
+      var am = String(a || "").match(/^\s*(\d+(?:\.\d+)?)/);
+      var bm = String(b || "").match(/^\s*(\d+(?:\.\d+)?)/);
+      if (am && bm) {
+        var an = parseFloat(am[1]), bn = parseFloat(bm[1]);
+        if (an !== bn) return an - bn;
+      } else if (am && !bm) {
+        return -1;
+      } else if (!am && bm) {
+        return 1;
+      }
+      return String(a || "").localeCompare(String(b || ""));
+    }
+    groupOrder.forEach(function (g) {
+      byGroup[g].sort(function (a, b) {
+        var sizeDiff = (Number(a.sizeLtr) || 0) - (Number(b.sizeLtr) || 0);
+        if (sizeDiff !== 0) return sizeDiff;
+        return itemNameNaturalCompare_(a.name, b.name);
+      });
+    });
 
     var searching = !!term;
     var effectiveOpen = searching ? null : (openGroupName || null);
